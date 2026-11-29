@@ -30,22 +30,17 @@ export async function action({ request }: Route.ActionArgs) {
     return errorResponse(400, "INVALID_INPUT", "Body must be valid JSON");
   }
 
-  // update: every field is optional, but at least one has to be sent
+  // update: every field is optional
   if (request.method === "PATCH") {
     const updates = NewProfile.partial().safeParse(body);
     if (!updates.success) {
       return errorResponse(400, "INVALID_INPUT", "Invalid profile data", { issues: updates.error.issues });
     }
-    if (Object.keys(updates.data).length === 0) {
-      return errorResponse(400, "INVALID_INPUT", "Nothing to update");
-    }
-
-    const { data, error } = await auth.supabase
-      .from("profiles")
-      .update(updates.data)
-      .eq("id", auth.user.id)
-      .select(PROFILE_FIELDS)
-      .maybeSingle();
+    // nothing sent means nothing to change, so just return the current profile
+    const query = Object.keys(updates.data).length === 0
+      ? auth.supabase.from("profiles").select(PROFILE_FIELDS)
+      : auth.supabase.from("profiles").update(updates.data).select(PROFILE_FIELDS);
+    const { data, error } = await query.eq("id", auth.user.id).maybeSingle();
 
     if (error) {
       console.error("updateProfile failed:", error);
@@ -57,8 +52,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   // create
-  // interests are optional at signup, so default them to an empty list
-  const newProfile = NewProfile.safeParse({ interests: [], ...(body as object) });
+  const newProfile = NewProfile.safeParse(body);
   if (!newProfile.success) {
     return errorResponse(400, "INVALID_INPUT", "Invalid profile data", { issues: newProfile.error.issues });
   }

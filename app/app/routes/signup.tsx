@@ -35,7 +35,7 @@ export default function SignupPage() {
     const response = await fetch("/api/profiles", {
       method: "POST",
       headers: headers,
-      body: JSON.stringify({ full_name: fullName, bio }),
+      body: JSON.stringify({ full_name: fullName, bio, interests: [] }),
     });
     if (response.ok) {
       window.location.href = "/";

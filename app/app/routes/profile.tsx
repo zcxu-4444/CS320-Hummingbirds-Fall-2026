@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import {
   Alert,
+  Autocomplete,
   Avatar,
   Box,
   Button,
@@ -76,15 +77,6 @@ export default function ProfilePage() {
     setIsEditing(false);
   }
 
-  function toggleInterest(interest: Category) {
-    setForm((current) => ({
-      ...current,
-      interests: current.interests.includes(interest)
-        ? current.interests.filter((i) => i !== interest)
-        : [...current.interests, interest],
-    }));
-  }
-
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSaving(true);
@@ -152,28 +144,14 @@ export default function ProfilePage() {
                     multiline
                     minRows={3}
                     fullWidth
-                    slotProps={{ htmlInput: { maxLength: 300 } }}
                   />
-                  <Box>
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Interests
-                    </Typography>
-                    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-                      {Category.options.map((interest) => {
-                        const selected = form.interests.includes(interest);
-                        return (
-                          <Chip
-                            key={interest}
-                            label={interest}
-                            clickable
-                            color={selected ? "primary" : "default"}
-                            variant={selected ? "filled" : "outlined"}
-                            onClick={() => toggleInterest(interest)}
-                          />
-                        );
-                      })}
-                    </Stack>
-                  </Box>
+                  <Autocomplete
+                    multiple
+                    options={Category.options}
+                    value={form.interests}
+                    onChange={(_, interests) => setForm({ ...form, interests })}
+                    renderInput={(params) => <TextField {...params} label="Interests" />}
+                  />
                   <Stack
                     direction="row"
                     spacing={1}
@@ -246,7 +224,7 @@ export default function ProfilePage() {
                       Member since
                     </Typography>
                     <Typography sx={{ mt: 0.5 }}>
-                      {new Date(profile.created_at).toLocaleDateString(undefined, {
+                      {profile.created_at.toLocaleDateString(undefined, {
                         year: "numeric",
                         month: "long",
                         day: "numeric",
