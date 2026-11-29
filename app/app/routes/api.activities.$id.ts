@@ -14,7 +14,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
           message: "Missing or invalid token",
         },
       },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -28,13 +28,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
           message: "Activity ID must be a valid UUID",
         },
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const { data, error } = await auth.supabase
     .from("activities")
-    .select(`
+    .select(
+      `
       id,
       host_id,
       title,
@@ -47,7 +48,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       created_at,
       host:profiles!activities_host_id_fkey(full_name),
       activity_members(user_id)
-    `)
+    `,
+    )
     .eq("id", activityId)
     .maybeSingle();
 
@@ -62,7 +64,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
             message: "You cannot access this activity",
           },
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -73,7 +75,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
           message: "Failed to retrieve activity",
         },
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -85,7 +87,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
           message: "Activity not found or not accessible",
         },
       },
-      { status: 404 }
+      { status: 404 },
     );
   }
 
@@ -99,23 +101,24 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ...fields,
       host_name: host?.[0]?.full_name ?? null,
       member_count: memberCount,
-      is_joined: members.some(
-        (member) => member.user_id === auth.user.id
-      ),
+      is_joined: members.some((member) => member.user_id === auth.user.id),
       is_host: data.host_id === auth.user.id,
       is_full: memberCount >= data.capacity,
     },
   });
 }
 
-
-
 // PATCH /api/activities/:id
 export async function action({ request, params }: Route.ActionArgs) {
   if (request.method !== "PATCH") {
     return Response.json(
-      { error: { code: "METHOD_NOT_ALLOWED", message: "Use PATCH to update an activity" } },
-      { status: 405 }
+      {
+        error: {
+          code: "METHOD_NOT_ALLOWED",
+          message: "Use PATCH to update an activity",
+        },
+      },
+      { status: 405 },
     );
   }
 
@@ -123,8 +126,13 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   if (!auth) {
     return Response.json(
-      { error: { code: "NOT_AUTHENTICATED", message: "Missing or invalid token" } },
-      { status: 401 }
+      {
+        error: {
+          code: "NOT_AUTHENTICATED",
+          message: "Missing or invalid token",
+        },
+      },
+      { status: 401 },
     );
   }
 
@@ -132,8 +140,13 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   if (!activityId || !Uuid.validate(activityId)) {
     return Response.json(
-      { error: { code: "INVALID_INPUT", message: "Activity ID must be a valid UUID" } },
-      { status: 400 }
+      {
+        error: {
+          code: "INVALID_INPUT",
+          message: "Activity ID must be a valid UUID",
+        },
+      },
+      { status: 400 },
     );
   }
 
@@ -144,84 +157,140 @@ export async function action({ request, params }: Route.ActionArgs) {
   } catch {
     return Response.json(
       { error: { code: "INVALID_INPUT", message: "Body must be valid JSON" } },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
- const parsed = UpdateActivity.safeParse(body);
+  const parsed = UpdateActivity.safeParse(body);
 
-if (!parsed.success) {
-  const fields: Record<string, string> = {};
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
 
-  for (const issue of parsed.error.issues) {
-    const field = issue.path[0];
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0];
 
-    if (typeof field === "string") {
-      fields[field] = issue.message;
+      if (typeof field === "string") {
+        fields[field] = issue.message;
+      }
     }
+
+    return Response.json(
+      {
+        error: {
+          code: "INVALID_INPUT",
+          message: "Invalid activity data",
+          issues: parsed.error.issues,
+          fields,
+        },
+      },
+      { status: 400 },
+    );
   }
 
-  return Response.json(
-    {
-      error: {
-        code: "INVALID_INPUT",
-        message: "Invalid activity data",
-        issues: parsed.error.issues,
-        fields,
+  const validated = parsed.data;
+  if (
+    validated.start_time !== undefined &&
+    validated.start_time <= new Date()
+  ) {
+    return Response.json(
+      {
+        error: {
+          code: "INVALID_INPUT",
+          message: "Activity must start in the future",
+          fields: {
+            start_time: "Activity must start in the future",
+          },
+        },
       },
-    },
-    { status: 400 }
-  );
-}
-
-const validated = parsed.data;
+      { status: 400 },
+    );
+  }
 
   // Fetch the existing activity to check ownership and status.
   const { data: activity, error: lookupError } = await auth.supabase
     .from("activities")
-    .select("id, host_id, status, start_time, capacity")
+    .select(
+      `
+      id,
+      host_id,
+      title,
+      description,
+      category,
+      location_name,
+      start_time,
+      capacity,
+      status,
+      created_at
+    `,
+    )
     .eq("id", activityId)
     .maybeSingle();
 
   if (lookupError) {
     console.error("updateActivity lookup failed:", lookupError);
     return Response.json(
-      { error: { code: "SERVER_ERROR", message: "Failed to retrieve activity" } },
-      { status: 500 }
+      {
+        error: { code: "SERVER_ERROR", message: "Failed to retrieve activity" },
+      },
+      { status: 500 },
     );
   }
 
   if (!activity) {
     return Response.json(
-      { error: { code: "ACTIVITY_NOT_FOUND", message: "Activity not found or not accessible" } },
-      { status: 404 }
+      {
+        error: {
+          code: "ACTIVITY_NOT_FOUND",
+          message: "Activity not found or not accessible",
+        },
+      },
+      { status: 404 },
     );
   }
 
   if (activity.host_id !== auth.user.id) {
     return Response.json(
-      { error: { code: "ACCESS_DENIED", message: "Only the host can edit this activity" } },
-      { status: 403 }
+      {
+        error: {
+          code: "ACCESS_DENIED",
+          message: "Only the host can edit this activity",
+        },
+      },
+      { status: 403 },
     );
   }
 
   if (activity.status !== "open") {
     return Response.json(
-      { error: { code: "ACTIVITY_CLOSED", message: "Cannot edit a cancelled or completed activity" } },
-      { status: 409 }
+      {
+        error: {
+          code: "ACTIVITY_CLOSED",
+          message: "Cannot edit a cancelled or completed activity",
+        },
+      },
+      { status: 409 },
     );
   }
 
-  // This was written under the assumption that 
+  // This was written under the assumption that
   // Hosts cannot edit activities after their scheduled start time
   // Whoever is reading this, let me know if we want that changed!
   if (new Date(activity.start_time) <= new Date()) {
     return Response.json(
-      { error: { code: "ACTIVITY_CLOSED", message: "Cannot edit an activity that has already started" } },
-      { status: 409 }
+      {
+        error: {
+          code: "ACTIVITY_CLOSED",
+          message: "Cannot edit an activity that has already started",
+        },
+      },
+      { status: 409 },
     );
   }
 
+  // An empty update is a successful no-op.
+  if (Object.keys(validated).length === 0) {
+    return Response.json({ activity });
+  }
   // Ensure capacity is not reduced below the current membership count.
   if (validated.capacity !== undefined) {
     const { count, error: countError } = await auth.supabase
@@ -232,8 +301,13 @@ const validated = parsed.data;
     if (countError || count === null) {
       console.error("updateActivity member count failed:", countError);
       return Response.json(
-        { error: { code: "SERVER_ERROR", message: "Failed to verify membership count" } },
-        { status: 500 }
+        {
+          error: {
+            code: "SERVER_ERROR",
+            message: "Failed to verify membership count",
+          },
+        },
+        { status: 500 },
       );
     }
 
@@ -246,7 +320,7 @@ const validated = parsed.data;
             fields: { capacity: `At least ${count} spots are required` },
           },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
   }
@@ -258,7 +332,8 @@ const validated = parsed.data;
     .eq("host_id", auth.user.id)
     .eq("status", "open")
     .gt("start_time", new Date().toISOString())
-    .select(`
+    .select(
+      `
       id,
       host_id,
       title,
@@ -269,21 +344,27 @@ const validated = parsed.data;
       capacity,
       status,
       created_at
-    `)
+    `,
+    )
     .maybeSingle();
 
   if (error) {
     if (error.code === "42501") {
       return Response.json(
-        { error: { code: "ACCESS_DENIED", message: "You cannot update this activity" } },
-        { status: 403 }
+        {
+          error: {
+            code: "ACCESS_DENIED",
+            message: "You cannot update this activity",
+          },
+        },
+        { status: 403 },
       );
     }
 
     console.error("updateActivity failed:", error);
     return Response.json(
       { error: { code: "SERVER_ERROR", message: "Failed to update activity" } },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -295,7 +376,7 @@ const validated = parsed.data;
           message: "Activity was changed or is no longer editable",
         },
       },
-      { status: 409 }
+      { status: 409 },
     );
   }
 

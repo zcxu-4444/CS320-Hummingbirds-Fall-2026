@@ -100,19 +100,18 @@ export async function action({ request, params }: Route.ActionArgs) {
     );
   }
 
-
-// Activities cannot be cancelled at or after their scheduled start time.
-if (new Date(activity.start_time) <= new Date()) {
-  return Response.json(
-    {
-      error: {
-        code: "ACTIVITY_CLOSED",
-        message: "Cannot cancel an activity that has already started",
+  // Activities cannot be cancelled at or after their scheduled start time.
+  if (new Date(activity.start_time) <= new Date()) {
+    return Response.json(
+      {
+        error: {
+          code: "ACTIVITY_CLOSED",
+          message: "Cannot cancel an activity that has already started",
+        },
       },
-    },
-    { status: 409 },
-  );
-}
+      { status: 409 },
+    );
+  }
 
   const { data: updatedData, error } = await auth.supabase
     .from("activities")
@@ -163,16 +162,16 @@ if (new Date(activity.start_time) <= new Date()) {
   }
 
   if (!updatedData) {
-  return Response.json(
-    {
-      error: {
-        code: "ACTIVITY_CLOSED",
-        message: "Activity was changed or is no longer cancellable",
+    return Response.json(
+      {
+        error: {
+          code: "ACTIVITY_CLOSED",
+          message: "Activity was changed or is no longer cancellable",
+        },
       },
-    },
-    { status: 409 },
-  );
-}
+      { status: 409 },
+    );
+  }
 
-return Response.json({ activity: updatedData });
+  return Response.json({ activity: updatedData });
 }
