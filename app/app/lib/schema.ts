@@ -58,3 +58,9 @@ export const NewActivity = Activity.pick({
   is_private: true,
 });
 export type NewActivity = z.infer<typeof NewActivity>;
+
+export const UpdateActivity = NewActivity.omit({ is_private: true })
+  .partial()
+  .strict();
+
+export type UpdateActivity = z.infer<typeof UpdateActivity>;
