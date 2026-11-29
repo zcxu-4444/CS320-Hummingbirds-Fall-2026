@@ -91,8 +91,12 @@ export default function ProfilePage() {
       const json = await response.json();
 
       if (!response.ok) {
-        const issues = json?.error?.issues?.map((issue: { message: string }) => issue.message).join(" ");
-        setSaveError(issues || json?.error?.message || "Couldn't save your profile");
+        const issues = json?.error?.issues
+          ?.map((issue: { message: string }) => issue.message)
+          .join(" ");
+        setSaveError(
+          issues || json?.error?.message || "Couldn't save your profile",
+        );
         return;
       }
 
@@ -150,7 +154,9 @@ export default function ProfilePage() {
                     options={Category.options}
                     value={form.interests}
                     onChange={(_, interests) => setForm({ ...form, interests })}
-                    renderInput={(params) => <TextField {...params} label="Interests" />}
+                    renderInput={(params) => (
+                      <TextField {...params} label="Interests" />
+                    )}
                   />
                   <Stack
                     direction="row"
@@ -160,7 +166,11 @@ export default function ProfilePage() {
                     <Button onClick={cancelEditing} disabled={isSaving}>
                       Cancel
                     </Button>
-                    <Button type="submit" variant="contained" disabled={isSaving}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      disabled={isSaving}
+                    >
                       {isSaving ? "Saving..." : "Save changes"}
                     </Button>
                   </Stack>
@@ -178,6 +188,7 @@ export default function ProfilePage() {
                   <Avatar
                     sx={{ width: 72, height: 72 }}
                     src={user.user_metadata?.avatar_url}
+                    slotProps={{ img: { referrerPolicy: "no-referrer" } }}
                   />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="h5" component="h2">
@@ -206,9 +217,19 @@ export default function ProfilePage() {
                     Interests
                   </Typography>
                   {profile.interests.length > 0 ? (
-                    <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: "wrap" }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      useFlexGap
+                      sx={{ mt: 1, flexWrap: "wrap" }}
+                    >
                       {profile.interests.map((interest) => (
-                        <Chip key={interest} label={interest} color="primary" variant="outlined" />
+                        <Chip
+                          key={interest}
+                          label={interest}
+                          color="primary"
+                          variant="outlined"
+                        />
                       ))}
                     </Stack>
                   ) : (
