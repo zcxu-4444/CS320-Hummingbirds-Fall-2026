@@ -16,9 +16,10 @@ export type Category = z.infer<typeof Category>;
 export const Profile = z.object({
   id: z.uuid(),
   email: z.email(),
-  full_name: z.string().nonempty("Full name is required"),
-  bio: z.string(),
-  interests: Category.array(),
+  full_name: z.string().trim().nonempty("Full name is required"),
+  bio: z.string().trim(),
+  // stored as an array in Postgres, but duplicates are dropped so it acts like a set
+  interests: Category.array().transform((interests) => [...new Set(interests)]),
   created_at: z.coerce.date(),
 });
 export type Profile = z.infer<typeof Profile>;

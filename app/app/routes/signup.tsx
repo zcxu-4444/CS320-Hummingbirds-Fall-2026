@@ -1,9 +1,9 @@
 import type { Route } from "./+types/signup";
-import { currentProfile, type Profile } from "~/logic";
 import { requireAuth } from "~/auth.server";
 import { data, useLoaderData } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import {
+  Autocomplete,
   Box,
   Button,
   Card,
@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import { Category } from "~/lib/schema";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, responseHeaders } = await requireAuth(request);
@@ -30,22 +31,27 @@ export default function SignupPage() {
   const { user, headers } = useLoaderData<{ user: User; headers: Headers }>();
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
+  const [interests, setInterests] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
   const createProfile = async () => {
-    console.log("AAAAA", user, JSON.stringify(headers));
     const response = await fetch("/api/profiles", {
       method: "POST",
       headers: headers,
-      body: JSON.stringify({ full_name: fullName, bio }),
+      body: JSON.stringify({ full_name: fullName, bio, interests }),
     });
     if (response.ok) {
       window.location.href = "/";
     } else {
       const errorResponse = await response.json();
-      setError(
-        errorResponse?.error?.message ??
-          "Profile creation failed for unknown reason",
-      );
+      let message = errorResponse?.error?.message;
+      if (errorResponse?.error?.issues) {
+        message +=
+          ": " +
+          errorResponse.error.issues
+            .map((issue: { message: string }) => issue.message)
+            .join(", ");
+      }
+      setError(message ?? "Profile creation failed for unknown reason");
     }
   };
 
@@ -88,6 +94,15 @@ export default function SignupPage() {
                   multiline
                   minRows={3}
                   fullWidth
+                />
+                <Autocomplete
+                  multiple
+                  options={Category.options}
+                  value={interests}
+                  onChange={(_, interests) => setInterests(interests)}
+                  renderInput={(params) => (
+                    <TextField {...params} label="Interests" />
+                  )}
                 />
                 <Button onClick={createProfile} variant="contained">
                   Create
