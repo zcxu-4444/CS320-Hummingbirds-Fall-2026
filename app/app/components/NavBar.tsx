@@ -47,7 +47,10 @@ export function NavBar() {
               </Button>
 
               <IconButton component={Link} to="/profile">
-                <Avatar src={user.user_metadata?.avatar_url} />
+                <Avatar
+                  src={user.user_metadata?.avatar_url}
+                  slotProps={{ img: { referrerPolicy: "no-referrer" } }}
+                />
               </IconButton>
               <form
                 action="/logout"
