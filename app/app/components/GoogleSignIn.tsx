@@ -8,6 +8,7 @@ export default function GoogleSignIn() {
         type="submit"
         variant="contained"
         color="primary"
+        size="large"
       >
         Sign in with Google
       </Button>
