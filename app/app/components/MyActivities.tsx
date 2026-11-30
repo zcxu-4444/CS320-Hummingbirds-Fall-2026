@@ -1,15 +1,15 @@
 import { Stack, Typography } from "@mui/material";
+import type { User } from "@supabase/supabase-js";
 import ActivityCard from "~/components/ActivityCard";
-import { allActivities, currentUser, joinedActivities } from "~/logic";
+import type { ActivityAndMembers } from "~/lib/schema";
 
-export function MyActivities() {
-  const me = currentUser();
-  const joined = joinedActivities();
-  // Activities the user has joined or is hosting, soonest first.
-  const activities = allActivities()
-    .filter((a) => joined.includes(a.id) || a.host_id === me?.id)
-    .sort((a, b) => a.start_time.getTime() - b.start_time.getTime());
-
+export function MyActivities({
+  user,
+  activities,
+}: {
+  user: User;
+  activities: ActivityAndMembers[];
+}) {
   return (
     <Stack spacing={2} className="w-full max-w-xl p-4">
       {activities.length === 0 ? (
@@ -18,7 +18,7 @@ export function MyActivities() {
         </Typography>
       ) : (
         activities.map((activity) => (
-          <ActivityCard key={activity.id} activity={activity} />
+          <ActivityCard key={activity.id} activity={activity} joined={true} />
         ))
       )}
     </Stack>
