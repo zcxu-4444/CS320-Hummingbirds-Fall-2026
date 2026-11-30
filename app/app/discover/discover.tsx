@@ -1,14 +1,74 @@
-import { Stack } from "@mui/material";
+import { useState } from "react";
+import {
+  InputAdornment,
+  Stack,
+  SvgIcon,
+  TextField,
+  Typography,
+} from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
 import { allActivities } from "~/logic";
 
+// Small magnifying-glass icon drawn with MUI's SvgIcon (no extra icon package needed).
+function SearchIcon() {
+  return (
+    <SvgIcon fontSize="small">
+      <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14" />
+    </SvgIcon>
+  );
+}
+
 export function Discover() {
   const activities = allActivities();
+
+  // What the user has typed into the search box.
+  const [query, setQuery] = useState("");
+
+  // Keep only activities whose title contains the search text (case-insensitive).
+  const search = query.trim().toLowerCase();
+  const filtered = search
+    ? activities.filter((activity) =>
+        activity.title.toLowerCase().includes(search),
+      )
+    : activities;
+
   return (
     <Stack spacing={2} className="w-full max-w-xl p-4">
-      {activities.map((activity) => (
+      <TextField
+        fullWidth
+        placeholder="Search activities…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start" sx={{ color: "primary.main" }}>
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          },
+          htmlInput: { "aria-label": "Search activities" },
+        }}
+        sx={{
+          "& .MuiOutlinedInput-root": {
+            backgroundColor: "background.paper",
+            borderRadius: 3,
+            "&:hover .MuiOutlinedInput-notchedOutline": {
+              borderColor: "primary.main",
+            },
+          },
+        }}
+      />
+
+      {filtered.map((activity) => (
         <ActivityCard key={activity.id} activity={activity} />
       ))}
+
+      {filtered.length === 0 && (
+        <Typography color="text.secondary" sx={{ textAlign: "center" }}>
+          No activities match "{query.trim()}"
+        </Typography>
+      )}
     </Stack>
   );
 }
