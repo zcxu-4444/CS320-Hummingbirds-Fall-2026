@@ -1,6 +1,6 @@
-
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -9,10 +9,13 @@ import {
 } from "@mui/material";
 import { Close } from "@mui/icons-material";
 
+import type { PollResolution } from "../services/food";
+
 type FoodRouletteDialogProps = {
   open: boolean;
   onClose: () => void;
   restaurants: string[];
+  onResolve: () => Promise<PollResolution>;
 };
 
 const COLORS = [
@@ -41,6 +44,7 @@ function pointAt(angle: number, radius: number) {
 function wedgePath(start: number, end: number) {
   const first = pointAt(start, RADIUS);
   const last = pointAt(end, RADIUS);
+
   const largeArc = end - start > 180 ? 1 : 0;
 
   return [
@@ -51,11 +55,16 @@ function wedgePath(start: number, end: number) {
   ].join(" ");
 }
 
-function splitName(name: string) {
-  if (name.length <= 13) return [name];
+function splitName(name: string): string[] {
+  if (name.length <= 13) {
+    return [name];
+  }
 
   const words = name.split(" ");
-  if (words.length === 1) return [name];
+
+  if (words.length === 1) {
+    return [name];
+  }
 
   const middle = Math.ceil(words.length / 2);
 
@@ -69,20 +78,24 @@ export default function FoodRouletteDialog({
   open,
   onClose,
   restaurants,
+  onResolve,
 }: FoodRouletteDialogProps) {
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState("");
+  const [error, setError] = useState("");
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
 
+  // Reset the wheel when the popup opens.
   useEffect(() => {
     if (open) {
       setRotation(0);
       setSpinning(false);
       setWinner("");
+      setError("");
     }
 
     return () => {
@@ -96,31 +109,77 @@ export default function FoodRouletteDialog({
   const count = restaurants.length;
   const sliceAngle = count > 0 ? 360 / count : 0;
 
-  function spinWheel() {
-    if (spinning || count < 2) return;
+  async function spinWheel() {
+    if (spinning || winner || count < 2) {
+      return;
+    }
 
-    const selectedIndex = Math.floor(Math.random() * count);
-
-    const currentAngle = ((rotation % 360) + 360) % 360;
-
-    const targetAngle =
-      (360 - (selectedIndex + 0.5) * sliceAngle) % 360;
-
-    const difference =
-      (targetAngle - currentAngle + 360) % 360;
-
-    setWinner("");
     setSpinning(true);
+    setWinner("");
+    setError("");
 
-    setRotation(
-      (previous) => previous + 360 * 6 + difference
-    );
+    try {
+      // The backend selects and saves the official winner.
+      const result = await onResolve();
+      const officialWinner = result.winner.name;
 
-    timer.current = setTimeout(() => {
-      setWinner(restaurants[selectedIndex]);
+      // Some polls have an automatic winner without roulette.
+      if (
+        result.resolved_by !== "tie_roulette" &&
+        result.resolved_by !== "fail_roulette"
+      ) {
+        setWinner(officialWinner);
+        setSpinning(false);
+        return;
+      }
+
+      // Find the winning restaurant's wedge.
+      const selectedIndex = restaurants.findIndex(
+        (restaurant) =>
+          restaurant.trim().toLowerCase() ===
+          officialWinner.trim().toLowerCase()
+      );
+
+      if (selectedIndex === -1) {
+        throw new Error(
+          "The official winner is not on the wheel."
+        );
+      }
+
+      const currentAngle =
+        ((rotation % 360) + 360) % 360;
+
+      // The first wedge starts at -90 degrees.
+      // Its center is offset by half a slice from the top.
+      const targetAngle =
+        (360 -
+          (selectedIndex + 0.5) * sliceAngle) %
+        360;
+
+      const difference =
+        (targetAngle - currentAngle + 360) % 360;
+
+      // Spin six complete rotations and land on the
+      // restaurant selected by the backend.
+      setRotation(
+        (previous) =>
+          previous + 360 * 6 + difference
+      );
+
+      timer.current = setTimeout(() => {
+        setWinner(officialWinner);
+        setSpinning(false);
+        timer.current = null;
+      }, DURATION);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not resolve the food poll."
+      );
+
       setSpinning(false);
-      timer.current = null;
-    }, DURATION);
+    }
   }
 
   return (
@@ -140,6 +199,7 @@ export default function FoodRouletteDialog({
         },
       }}
     >
+      {/* CLOSE BUTTON */}
       <IconButton
         aria-label="Close roulette"
         onClick={onClose}
@@ -173,7 +233,7 @@ export default function FoodRouletteDialog({
             position: "relative",
           }}
         >
-          {/* Fixed pointer */}
+          {/* FIXED POINTER */}
           <Box
             sx={{
               position: "absolute",
@@ -199,7 +259,7 @@ export default function FoodRouletteDialog({
                 "drop-shadow(0 8px 12px rgba(68,33,102,0.10))",
             }}
           >
-            {/* White circular border */}
+            {/* WHITE OUTER BORDER */}
             <circle
               cx={CENTER}
               cy={CENTER}
@@ -207,10 +267,12 @@ export default function FoodRouletteDialog({
               fill="#FFFFFF"
             />
 
+            {/* ROTATING WHEEL */}
             <g
               style={{
                 transform: `rotate(${rotation}deg)`,
-                transformOrigin: `${CENTER}px ${CENTER}px`,
+                transformOrigin:
+                  `${CENTER}px ${CENTER}px`,
                 transition:
                   `transform ${DURATION}ms cubic-bezier(0.12,0.76,0.12,1)`,
               }}
@@ -226,9 +288,13 @@ export default function FoodRouletteDialog({
 
               {count > 1 &&
                 restaurants.map((restaurant, index) => {
-                  const start = -90 + index * sliceAngle;
+                  const start =
+                    -90 + index * sliceAngle;
+
                   const end = start + sliceAngle;
-                  const middle = (start + end) / 2;
+
+                  const middle =
+                    (start + end) / 2;
 
                   const labelPoint = pointAt(
                     middle,
@@ -243,24 +309,32 @@ export default function FoodRouletteDialog({
 
                   return (
                     <g key={`${restaurant}-${index}`}>
+                      {/* WEDGE */}
                       <path
                         d={wedgePath(start, end)}
-                        fill={COLORS[index % COLORS.length]}
+                        fill={
+                          COLORS[index % COLORS.length]
+                        }
                         stroke="#FFFFFF"
                         strokeWidth={3}
                       />
 
-                      {/* Keep restaurant names upright */}
+                      {/* RESTAURANT NAME */}
                       <text
                         x={labelPoint.x}
                         y={labelPoint.y}
                         textAnchor="middle"
                         dominantBaseline="middle"
-                        fill={dark ? "#FFFFFF" : "#38215D"}
+                        fill={
+                          dark
+                            ? "#FFFFFF"
+                            : "#38215D"
+                        }
                         fontSize={count > 8 ? 10 : 12}
                         fontWeight={700}
                         style={{
-                          transform: `rotate(${-rotation}deg)`,
+                          transform:
+                            `rotate(${-rotation}deg)`,
                           transformOrigin:
                             `${labelPoint.x}px ${labelPoint.y}px`,
                           transition:
@@ -286,7 +360,7 @@ export default function FoodRouletteDialog({
                 })}
             </g>
 
-            {/* Center circle */}
+            {/* CENTER WHITE CIRCLE */}
             <circle
               cx={CENTER}
               cy={CENTER}
@@ -321,8 +395,10 @@ export default function FoodRouletteDialog({
         {/* SPIN BUTTON */}
         <Button
           variant="contained"
-          onClick={spinWheel}
-          disabled={spinning || count < 2}
+          onClick={() => void spinWheel()}
+          disabled={
+            spinning || Boolean(winner) || count < 2
+          }
           sx={{
             bgcolor: "#7136D9",
             mt: 2,
@@ -339,7 +415,11 @@ export default function FoodRouletteDialog({
             },
           }}
         >
-          {spinning ? "Spinning..." : "Spin the wheel"}
+          {spinning
+            ? "Spinning..."
+            : winner
+              ? "Winner selected"
+              : "Spin the wheel"}
         </Button>
 
         <Typography
@@ -353,6 +433,17 @@ export default function FoodRouletteDialog({
           {count} restaurants. One delicious decision.
         </Typography>
 
+        {/* ERROR MESSAGE */}
+        {error && (
+          <Alert
+            severity="error"
+            sx={{ mt: 2, width: "100%" }}
+          >
+            {error}
+          </Alert>
+        )}
+
+        {/* OFFICIAL WINNER */}
         {winner && (
           <Typography
             role="status"

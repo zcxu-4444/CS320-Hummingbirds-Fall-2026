@@ -1,29 +1,19 @@
-import { getSupabaseBrowserClient } from "../supabase/client";
-export type Restaurant = {
-  id: string;
-  name: string;
-  cuisine: string | null;
-  price_tier: number | null;
-  address: string | null;
-};
 
-export type PollOption = {
-  id: string;
-  restaurant: Restaurant;
-  vote_count: number;
-  voted_by_me: boolean;
-};
 
-export type FoodPoll = {
-  id: string;
-  activity_id: string;
-  deadline: string | null;
-  is_resolved: boolean;
-  winner: Restaurant | null;
-  resolved_by: string | null;
-  options: PollOption[];
-  my_votes: string[];
-};
+import {
+  FoodPoll,
+  Restaurant,
+  type FoodPoll as FoodPollType,
+  type Restaurant as RestaurantType,
+} from "../lib/schema";
+
+// Re-export types so existing components can still import
+// Restaurant, PollOption, and FoodPoll from services/food.
+export type {
+  Restaurant,
+  PollOption,
+  FoodPoll,
+} from "../lib/schema";
 
 type ApiError = {
   error?: {
@@ -32,15 +22,16 @@ type ApiError = {
   };
 };
 
+// Shared helper for calling the backend API.
+// Authentication is handled by the sign-in cookie.
 async function apiRequest<T>(
   url: string,
-  accessToken: string,
   options: RequestInit = {}
 ): Promise<T> {
   const response = await fetch(url, {
     ...options,
+    credentials: "same-origin",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
       ...(options.body
         ? { "Content-Type": "application/json" }
         : {}),
@@ -49,7 +40,9 @@ async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    const data: ApiError = await response.json().catch(() => ({}));
+    const data: ApiError = await response
+      .json()
+      .catch(() => ({}));
 
     throw new Error(
       data.error?.message ||
@@ -57,31 +50,39 @@ async function apiRequest<T>(
     );
   }
 
-  return response.json() as Promise<T>;
+  // Some successful requests may return no response body.
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const responseText = await response.text();
+
+  if (!responseText) {
+    return undefined as T;
+  }
+
+  return JSON.parse(responseText) as T;
 }
 
-// GET: Load the food poll for an activity
+// GET: Load Food Poll for an activity.
 export async function getFoodPoll(
-  activityId: string,
-  accessToken: string
-): Promise<FoodPoll> {
-  const data = await apiRequest<{ poll: FoodPoll }>(
-    `/api/activities/${encodeURIComponent(activityId)}/poll`,
-    accessToken
+  activityId: string
+): Promise<FoodPollType> {
+  const data = await apiRequest<{ poll: unknown }>(
+    `/api/activities/${encodeURIComponent(activityId)}/poll`
   );
 
-  return data.poll;
+  // Validate backend response with Zod.
+  return FoodPoll.parse(data.poll);
 }
 
-// POST: Host creates a food poll
+// POST: Host creates a Food Poll.
 export async function createFoodPoll(
   activityId: string,
-  accessToken: string,
   deadline?: string
 ): Promise<void> {
   await apiRequest(
     `/api/activities/${encodeURIComponent(activityId)}/poll`,
-    accessToken,
     {
       method: "POST",
       body: JSON.stringify(
@@ -91,32 +92,31 @@ export async function createFoodPoll(
   );
 }
 
-// GET: Search existing restaurants in the catalog
+// GET: Search restaurants in the catalog.
+// An empty search returns the available restaurants.
 export async function searchRestaurants(
-  search: string,
-  accessToken: string
-): Promise<Restaurant[]> {
+  search: string
+): Promise<RestaurantType[]> {
   const params = new URLSearchParams({ search });
 
   const data = await apiRequest<{
-    restaurants: Restaurant[];
+    restaurants: unknown;
   }>(
-    `/api/restaurants?${params.toString()}`,
-    accessToken
+    `/api/restaurants?${params.toString()}`
   );
 
-  return data.restaurants;
+  // Validate all returned restaurants with Zod.
+  return Restaurant.array().parse(data.restaurants);
 }
 
-// POST: Host adds a restaurant to the food poll
+// POST: Host adds an existing catalog restaurant
+// as an option in the Food Poll.
 export async function addPollOption(
   pollId: string,
-  restaurantId: string,
-  accessToken: string
+  restaurantId: string
 ): Promise<void> {
   await apiRequest(
     `/api/polls/${encodeURIComponent(pollId)}/options`,
-    accessToken,
     {
       method: "POST",
       body: JSON.stringify({
@@ -126,78 +126,90 @@ export async function addPollOption(
   );
 }
 
-// POST: Activity member votes for a restaurant
+// POST: Activity member votes for a restaurant.
 export async function voteForOption(
-  optionId: string,
-  accessToken: string
+  optionId: string
 ): Promise<void> {
   await apiRequest(
     `/api/poll-options/${encodeURIComponent(optionId)}/vote`,
-    accessToken,
     {
       method: "POST",
     }
   );
 }
 
-// DELETE: Activity member removes their own vote
+// DELETE: Activity member removes their vote.
 export async function unvoteForOption(
-  optionId: string,
-  accessToken: string
+  optionId: string
 ): Promise<void> {
   await apiRequest(
     `/api/poll-options/${encodeURIComponent(optionId)}/vote`,
-    accessToken,
     {
       method: "DELETE",
     }
   );
 }
-export async function getFoodAccessToken(): Promise<string> {
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-  if (!url || !key) {
-    throw new Error("Missing Supabase browser configuration");
-  }
-
-  const supabase = getSupabaseBrowserClient(url, key);
-
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!session?.access_token) {
-    throw new Error("Please sign in with Google first.");
-  }
-
-  return session.access_token;
-}
-
-
-export function getTiedRestaurants(poll: FoodPoll): string[] {
+// Find restaurants tied for the highest vote count.
+// Return an empty array if there is no tie.
+export function getTiedRestaurants(
+  poll: FoodPollType
+): string[] {
   if (poll.options.length < 2) {
     return [];
   }
 
   const highestVotes = Math.max(
-    ...poll.options.map((option) => option.vote_count)
+    ...poll.options.map(
+      (option) => option.vote_count
+    )
   );
 
   const tiedOptions = poll.options.filter(
-    (option) => option.vote_count === highestVotes
+    (option) =>
+      option.vote_count === highestVotes
   );
 
   if (tiedOptions.length < 2) {
     return [];
   }
 
-  return tiedOptions
-    .map((option) => option.restaurant?.name)
-    .filter((name): name is string => Boolean(name));
+  return tiedOptions.map(
+    (option) => option.restaurant.name
+  );
+}
+
+export type PollResolution = {
+  winner: RestaurantType;
+  resolved_by: string;
+  vote_counts: {
+    restaurant_id: string;
+    votes: number;
+  }[];
+};
+
+// Ask the backend to choose and save the official winner.
+// Only the activity host is allowed to call this endpoint.
+export async function resolveFoodPoll(
+  pollId: string
+): Promise<PollResolution> {
+  const data = await apiRequest<{
+    winner: unknown;
+    resolved_by: string;
+    vote_counts: {
+      restaurant_id: string;
+      votes: number;
+    }[];
+  }>(
+    `/api/polls/${encodeURIComponent(pollId)}/resolve`,
+    {
+      method: "POST",
+    }
+  );
+
+  return {
+    winner: Restaurant.parse(data.winner),
+    resolved_by: data.resolved_by,
+    vote_counts: data.vote_counts,
+  };
 }
