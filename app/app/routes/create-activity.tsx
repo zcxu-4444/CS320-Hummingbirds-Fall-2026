@@ -1,6 +1,7 @@
 import type { Route } from "./+types/create-activity";
 import { useState, type FormEvent } from "react";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -14,10 +15,9 @@ import {
   Typography,
 } from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
-import { currentUser } from "~/logic";
 import { requireFullProfile } from "~/auth.server";
 import { data } from "react-router";
-import { Category, type Activity } from "~/lib/schema";
+import { Activity } from "~/lib/schema";
 
 type ActivityForm = {
   title: string;
@@ -37,10 +37,60 @@ const emptyForm: ActivityForm = {
   capacity: "10",
 };
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const { user, responseHeaders } = await requireFullProfile(request);
+// Fill the form with an existing activity's details (used by the Edit button).
+function activityToForm(activity: Activity): ActivityForm {
+  // The date box can only show text like "2026-12-05T18:30" (local time).
+  const start = new Date(activity.start_time);
+  const localStart = new Date(
+    start.getTime() - start.getTimezoneOffset() * 60_000,
+  )
+    .toISOString()
+    .slice(0, 16);
 
-  return data({ userId: user.id }, { headers: responseHeaders });
+  return {
+    title: activity.title,
+    description: activity.description,
+    category: activity.category,
+    location: activity.location_name,
+    startTime: localStart,
+    capacity: String(activity.capacity),
+  };
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const { user, supabase, responseHeaders } = await requireFullProfile(request);
+
+  // Load the activities this user hosts that are still open and upcoming,
+  // so they show up again after a page refresh.
+  const { data: rows, error } = await supabase
+    .from("activities")
+    .select(
+      `
+      id,
+      host_id,
+      title,
+      description,
+      category,
+      location_name,
+      start_time,
+      capacity,
+      is_private,
+      created_at,
+      status
+    `,
+    )
+    .eq("host_id", user.id)
+    .eq("status", "open")
+    .gte("start_time", new Date().toISOString())
+    .order("start_time", { ascending: true });
+
+  if (error) {
+    console.error("Loading hosted activities failed:", error);
+  }
+
+  const activities = Activity.array().parse(rows ?? []);
+
+  return data({ activities }, { headers: responseHeaders });
 }
 
 export function meta({}: Route.MetaArgs) {
@@ -50,38 +100,127 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function CreateActivity() {
-  const user = currentUser();
-  const [activities, setActivities] = useState<Activity[]>([]);
+export default function CreateActivity({ loaderData }: Route.ComponentProps) {
+  const [activities, setActivities] = useState<Activity[]>(
+    loaderData.activities,
+  );
   const [form, setForm] = useState<ActivityForm>(emptyForm);
   const [dialogOpen, setDialogOpen] = useState(false);
+  // null = creating a new activity; otherwise the id of the activity being edited.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
-  function addActivity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Cancels the activity in the database (the team's "soft delete"),
+  // then removes its card from the page.
+  async function removeActivity(activity: Activity) {
+    if (!window.confirm(`Remove "${activity.title}"? This can't be undone.`)) {
+      return;
+    }
+    setRemoveError(null);
 
-    setActivities((current) => [
-      ...current,
-      {
-        id: `${Date.now()}`,
-        host_id: user?.id ?? "",
-        title: form.title.trim(),
-        description: form.description.trim(),
-        category: Category.parse(form.category.trim()),
-        location_name: form.location.trim(),
-        start_time: new Date(form.startTime),
-        capacity: Number(form.capacity),
-        is_private: false,
-        created_at: new Date(),
-        status: "open",
-      },
-    ]);
+    try {
+      const response = await fetch(`/api/activities/${activity.id}/cancel`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        const json = await response.json().catch(() => null);
+        setRemoveError(
+          json?.error?.message || "Couldn't remove the activity",
+        );
+        return;
+      }
+
+      setActivities((current) =>
+        current.filter((item) => item.id !== activity.id),
+      );
+    } catch {
+      setRemoveError("Couldn't reach the server, try again");
+    }
+  }
+
+  function openNewDialog() {
+    setEditingId(null);
     setForm(emptyForm);
-    setDialogOpen(false);
+    setSaveError(null);
+    setDialogOpen(true);
+  }
+
+  function openEditDialog(activity: Activity) {
+    setEditingId(activity.id);
+    setForm(activityToForm(activity));
+    setSaveError(null);
+    setDialogOpen(true);
   }
 
   function closeDialog() {
     setDialogOpen(false);
     setForm(emptyForm);
+    setEditingId(null);
+    setSaveError(null);
+  }
+
+  // Sends the form to the server: POST to create, PATCH to edit.
+  async function saveActivity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setSaveError(null);
+
+    const fields = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      category: form.category.trim(),
+      location_name: form.location.trim(),
+      start_time: new Date(form.startTime),
+      capacity: Number(form.capacity),
+    };
+
+    try {
+      const response = await fetch(
+        editingId ? `/api/activities/${editingId}` : "/api/activities",
+        {
+          method: editingId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            editingId ? fields : { ...fields, is_private: false },
+          ),
+        },
+      );
+      const json = await response.json();
+
+      if (!response.ok) {
+        const issues = json?.error?.issues
+          ?.map((issue: { message: string }) => issue.message)
+          .join(" ");
+        setSaveError(
+          issues || json?.error?.message || "Couldn't save the activity",
+        );
+        return;
+      }
+
+      if (editingId) {
+        // Replace the edited card with the server's updated version.
+        setActivities((current) =>
+          current.map((item) =>
+            item.id === editingId
+              ? Activity.parse({ ...item, ...json.activity })
+              : item,
+          ),
+        );
+      } else {
+        setActivities((current) => [
+          ...current,
+          Activity.parse(json.activity),
+        ]);
+      }
+      closeDialog();
+    } catch {
+      setSaveError("Couldn't reach the server, try again");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -103,6 +242,16 @@ export default function CreateActivity() {
         </Typography>
       </Stack>
 
+      {removeError && (
+        <Alert
+          severity="error"
+          onClose={() => setRemoveError(null)}
+          sx={{ mb: 2 }}
+        >
+          {removeError}
+        </Alert>
+      )}
+
       <Box
         sx={{
           display: "grid",
@@ -117,16 +266,12 @@ export default function CreateActivity() {
             key={activity.id}
             activity={activity}
             actions={
-              <Button
-                color="error"
-                onClick={() =>
-                  setActivities((current) =>
-                    current.filter((item) => item.id !== activity.id),
-                  )
-                }
-              >
-                Remove
-              </Button>
+              <>
+                <Button onClick={() => openEditDialog(activity)}>Edit</Button>
+                <Button color="error" onClick={() => removeActivity(activity)}>
+                  Remove
+                </Button>
+              </>
             }
           />
         ))}
@@ -142,7 +287,7 @@ export default function CreateActivity() {
         >
           <CardContent>
             <Button
-              onClick={() => setDialogOpen(true)}
+              onClick={openNewDialog}
               aria-label="Add an activity"
               sx={{
                 minWidth: 0,
@@ -162,10 +307,11 @@ export default function CreateActivity() {
       </Box>
 
       <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="sm">
-        <Box component="form" onSubmit={addActivity}>
-          <DialogTitle>New activity</DialogTitle>
+        <Box component="form" onSubmit={saveActivity}>
+          <DialogTitle>{editingId ? "Edit activity" : "New activity"}</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
+              {saveError && <Alert severity="error">{saveError}</Alert>}
               <TextField
                 label="Activity name"
                 value={form.title}
@@ -229,9 +375,15 @@ export default function CreateActivity() {
             </Stack>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={closeDialog}>Cancel</Button>
-            <Button type="submit" variant="contained">
-              Add activity
+            <Button onClick={closeDialog} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" disabled={saving}>
+              {saving
+                ? "Saving…"
+                : editingId
+                  ? "Save changes"
+                  : "Add activity"}
             </Button>
           </DialogActions>
         </Box>

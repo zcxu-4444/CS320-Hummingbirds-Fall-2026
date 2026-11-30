@@ -43,7 +43,7 @@ export const Activity = z.object({
   start_time: z.coerce.date(),
   capacity: z.number().int().positive("Capacity must be a positive integer"),
   is_private: z.boolean(),
-  join_code: z.string().optional(),
+  join_code: z.string().nullish(),
   created_at: z.coerce.date(),
   status: ActivityStatus,
 });
