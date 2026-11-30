@@ -42,9 +42,9 @@ export function NavBar() {
                 My activities
               </Button>
 
-                <Button component={Link} to="/my-activities">
-                  My activities
-                </Button>
+                <Button component={Link} to="/create-activity">
+                Create activity
+              </Button>
 
               <IconButton component={Link} to="/profile">
                 <Avatar
