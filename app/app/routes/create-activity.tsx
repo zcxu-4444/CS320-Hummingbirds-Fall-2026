@@ -127,9 +127,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
 
       if (!response.ok) {
         const json = await response.json().catch(() => null);
-        setRemoveError(
-          json?.error?.message || "Couldn't remove the activity",
-        );
+        setRemoveError(json?.error?.message || "Couldn't remove the activity");
         return;
       }
 
@@ -210,10 +208,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           ),
         );
       } else {
-        setActivities((current) => [
-          ...current,
-          Activity.parse(json.activity),
-        ]);
+        setActivities((current) => [...current, Activity.parse(json.activity)]);
       }
       closeDialog();
     } catch {
@@ -265,6 +260,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           <ActivityCard
             key={activity.id}
             activity={activity}
+            joined={true}
             actions={
               <>
                 <Button onClick={() => openEditDialog(activity)}>Edit</Button>
@@ -308,7 +304,9 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
 
       <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="sm">
         <Box component="form" onSubmit={saveActivity}>
-          <DialogTitle>{editingId ? "Edit activity" : "New activity"}</DialogTitle>
+          <DialogTitle>
+            {editingId ? "Edit activity" : "New activity"}
+          </DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
               {saveError && <Alert severity="error">{saveError}</Alert>}
@@ -379,11 +377,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
               Cancel
             </Button>
             <Button type="submit" variant="contained" disabled={saving}>
-              {saving
-                ? "Saving…"
-                : editingId
-                  ? "Save changes"
-                  : "Add activity"}
+              {saving ? "Saving…" : editingId ? "Save changes" : "Add activity"}
             </Button>
           </DialogActions>
         </Box>

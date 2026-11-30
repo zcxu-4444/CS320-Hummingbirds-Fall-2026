@@ -7,7 +7,7 @@ import {
   Typography,
 } from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
-import { allActivities } from "~/logic";
+import type { ActivityAndMembers } from "~/lib/schema";
 
 // Small magnifying-glass icon drawn with MUI's SvgIcon (no extra icon package needed).
 function SearchIcon() {
@@ -18,9 +18,7 @@ function SearchIcon() {
   );
 }
 
-export function Discover() {
-  const activities = allActivities();
-
+export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
   // What the user has typed into the search box.
   const [query, setQuery] = useState("");
 
@@ -61,12 +59,14 @@ export function Discover() {
       />
 
       {filtered.map((activity) => (
-        <ActivityCard key={activity.id} activity={activity} />
+        <ActivityCard key={activity.id} activity={activity} joined={false} />
       ))}
 
       {filtered.length === 0 && (
         <Typography color="text.secondary" sx={{ textAlign: "center" }}>
-          No activities match "{query.trim()}"
+          {query
+            ? `No activities match "${query.trim()}"`
+            : "No activities exist yet"}
         </Typography>
       )}
     </Stack>
