@@ -34,7 +34,7 @@ export default function ReportButton() {
       <Dialog open={reportOpen} onClose={() => setReportOpen(false)}>
         <DialogContent>
           <Typography>
-            Please email `replace later` with your complaint
+            Please email report@example.com with your complaint
           </Typography>
         </DialogContent>
         <DialogActions>
