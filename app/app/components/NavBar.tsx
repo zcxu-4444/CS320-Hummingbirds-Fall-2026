@@ -26,12 +26,20 @@ export function NavBar() {
         boxShadow: "none",
       }}
     >
-      <Toolbar>
+      {/* Signed out (sign-in page): push the logo a bit further down from the top. */}
+      <Toolbar sx={{ mt: user ? 0 : 4 }}>
         <span style={{ flex: 1 }}></span>
         <Link to="/">
-          <img src="/activifindlogo.svg" alt="Activifind" width="150" />
+          <img src="/activifindlogo.svg" alt="Activifind" width="200" />
         </Link>
-        <Box sx={{ flex: 1, textAlign: "right" }}>
+        <Box
+          sx={{
+            flex: 1,
+            textAlign: "right",
+            // Bold every navbar button (page links and Logout).
+            "& .MuiButton-root": { fontWeight: 700 },
+          }}
+        >
           {user && (
             <>
               <Button component={Link} to="/">
