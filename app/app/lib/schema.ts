@@ -62,7 +62,7 @@ export const Activity = z.object({
     "Capacity must be a positive integer"
   ),
   is_private: z.boolean(),
-  join_code: z.string().optional(),
+  join_code: z.string().nullish(),
   created_at: z.coerce.date(),
   status: ActivityStatus,
 });
@@ -144,3 +144,14 @@ export const FoodPoll = z.object({
 export type FoodPoll = z.infer<
   typeof FoodPoll
 >;
+
+export const ActivityMember = z.object({
+  activity_id: z.uuid(),
+  user_id: z.uuid(),
+  joined_at: z.coerce.date(),
+});
+export type ActivityMember = z.infer<typeof ActivityMember>;
+export const ActivityAndMembers = Activity.extend({
+  activity_members: ActivityMember.array(),
+});
+export type ActivityAndMembers = z.infer<typeof ActivityAndMembers>;

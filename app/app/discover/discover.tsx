@@ -1,122 +1,74 @@
-
 import { useState } from "react";
 import {
-  Alert,
-  Button,
+  InputAdornment,
   Stack,
+  SvgIcon,
+  TextField,
   Typography,
 } from "@mui/material";
-
 import ActivityCard from "~/components/ActivityCard";
-import FoodPollDialog from "~/components/FoodPollDialog";
+import type { ActivityAndMembers } from "~/lib/schema";
 
-import { allActivities } from "~/logic";
-import type { Activity } from "~/lib/schema";
+// Small magnifying-glass icon drawn with MUI's SvgIcon (no extra icon package needed).
+function SearchIcon() {
+  return (
+    <SvgIcon fontSize="small">
+      <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14" />
+    </SvgIcon>
+  );
+}
 
-import {
-  searchRestaurants,
-  type Restaurant,
-} from "~/services/food";
+export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
+  // What the user has typed into the search box.
+  const [query, setQuery] = useState("");
 
-export function Discover() {
-  // Keep the team's existing activity data.
-  const activities = allActivities();
-
-  const [catalogRestaurants, setCatalogRestaurants] =
-    useState<Restaurant[]>([]);
-
-  const [restaurantError, setRestaurantError] =
-    useState("");
-
-  const [pollOpen, setPollOpen] = useState(false);
-
-  const [selectedActivity, setSelectedActivity] =
-    useState<Activity | null>(null);
-
-  // Open Food Poll for food activities.
-  // This is a frontend preview, not a real membership join.
-  async function handleActivityJoin(activity: Activity) {
-    if (activity.category !== "food") {
-      return;
-    }
-
-    setSelectedActivity(activity);
-    setRestaurantError("");
-
-    try {
-      const restaurants = await searchRestaurants("");
-
-      setCatalogRestaurants(restaurants);
-      setPollOpen(true);
-    } catch (err) {
-      setRestaurantError(
-        err instanceof Error
-          ? err.message
-          : "Could not load restaurants."
-      );
-    }
-  }
-
-  // Allow reopening Food Poll.
-  function openFoodPoll() {
-    if (selectedActivity) {
-      setPollOpen(true);
-    }
-  }
+  // Keep only activities whose title contains the search text (case-insensitive).
+  const search = query.trim().toLowerCase();
+  const filtered = search
+    ? activities.filter((activity) =>
+        activity.title.toLowerCase().includes(search),
+      )
+    : activities;
 
   return (
-    <Stack
-      spacing={2}
-      className="w-full max-w-xl p-4"
-    >
-      {restaurantError && (
-        <Alert severity="error">
-          {restaurantError}
-        </Alert>
-      )}
-
-      {/* Existing activity cards */}
-      {activities.map((activity) => (
-        <ActivityCard
-          key={activity.id}
-          activity={activity}
-          onJoin={handleActivityJoin}
-        />
-      ))}
-
-      {/* Reopen Food Poll */}
-      {selectedActivity && (
-        <Stack spacing={1}>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-          >
-            Food Poll preview: {selectedActivity.title}
-          </Typography>
-
-          <Button
-            variant="outlined"
-            onClick={openFoodPoll}
-          >
-            View Food Poll
-          </Button>
-        </Stack>
-      )}
-
-      {/* Food Poll popup */}
-      <FoodPollDialog
-        open={pollOpen}
-        onClose={() => setPollOpen(false)}
-        options={[]}
-        catalogRestaurants={catalogRestaurants}
-        isClosed={false}
-        canEdit={false}
-        onVote={async () => {
-          throw new Error(
-            "Voting requires a real food activity and saved poll options."
-          );
+    <Stack spacing={2} className="w-full max-w-xl p-4">
+      <TextField
+        fullWidth
+        placeholder="Search activities…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start" sx={{ color: "primary.main" }}>
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          },
+          htmlInput: { "aria-label": "Search activities" },
+        }}
+        sx={{
+          "& .MuiOutlinedInput-root": {
+            backgroundColor: "background.paper",
+            borderRadius: 3,
+            "&:hover .MuiOutlinedInput-notchedOutline": {
+              borderColor: "primary.main",
+            },
+          },
         }}
       />
+
+      {filtered.map((activity) => (
+        <ActivityCard key={activity.id} activity={activity} joined={false} />
+      ))}
+
+      {filtered.length === 0 && (
+        <Typography color="text.secondary" sx={{ textAlign: "center" }}>
+          {query
+            ? `No activities match "${query.trim()}"`
+            : "No activities exist yet"}
+        </Typography>
+      )}
     </Stack>
   );
 }

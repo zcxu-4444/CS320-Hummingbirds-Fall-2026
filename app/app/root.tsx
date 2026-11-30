@@ -41,11 +41,18 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap",
   },
 ];
 
-const theme = createTheme({ palette: { primary: { main: "#662d91" } } });
+const theme = createTheme({
+  palette: { primary: { main: "#662d91" } },
+  typography: {
+    fontFamily: '"Nunito", "Helvetica", "Arial", sans-serif',
+    // MUI's default is 14; 17.5 makes all MUI text 25% bigger.
+    fontSize: 17.5,
+  },
+});
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Use Nunito (loaded in root.tsx) for plain HTML text too, not just MUI components. */
+@theme {
+  --font-sans: "Nunito", "Helvetica", "Arial", sans-serif;
+}
