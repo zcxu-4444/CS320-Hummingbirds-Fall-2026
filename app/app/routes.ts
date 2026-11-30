@@ -10,6 +10,7 @@ export default [
   route("api/activities", "routes/api.activities.ts"),
   route("api/activities/:id", "routes/api.activities.$id.ts"),
   route("api/activities/:id/cancel", "routes/api.activities.$id.cancel.ts"),
+  route("api/activities/:id/members", "routes/api.activities.$id.members.ts"),
   route("api/restaurants", "routes/api.restaurants.ts"),
   route("api/activities/:id/poll", "routes/api.activities.$id.poll.ts"),
   route("api/polls/:pollId/options", "routes/api.polls.$pollId.options.ts"),

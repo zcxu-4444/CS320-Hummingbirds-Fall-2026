@@ -6,18 +6,46 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useRevalidator } from "react-router";
 import type { Activity } from "~/lib/schema";
 
 export default function ActivityCard({
   activity,
   joined,
+  hosting = false,
   actions,
 }: {
   activity: Activity;
   joined: boolean;
+  hosting?: boolean;
   actions?: ReactNode;
 }) {
+  const revalidator = useRevalidator();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Joins or leaves the activity, then reloads the page data so the lists update.
+  async function toggleJoined() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/activities/${activity.id}/members`, {
+        method: joined ? "DELETE" : "POST",
+      });
+      if (!response.ok) {
+        const json = await response.json().catch(() => null);
+        setError(json?.error?.message || "Something went wrong, try again");
+        return;
+      }
+      revalidator.revalidate();
+    } catch {
+      setError("Couldn't reach the server, try again");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Card
       sx={(theme) => ({
@@ -44,18 +72,28 @@ export default function ActivityCard({
             {activity.description}
           </Typography>
         )}
+        {error && (
+          <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+            {error}
+          </Typography>
+        )}
       </CardContent>
       <CardActions
         sx={{ display: "flex", justifyContent: "flex-end", padding: 1 }}
       >
         {actions ??
-          (joined ? (
-            <Button variant="contained" color="error">
-              Leave
+          (hosting ? (
+            <Button variant="outlined" disabled>
+              Hosting
             </Button>
           ) : (
-            <Button variant="contained" color="primary">
-              Join
+            <Button
+              variant="contained"
+              color={joined ? "error" : "primary"}
+              onClick={toggleJoined}
+              disabled={busy}
+            >
+              {joined ? "Leave" : "Join"}
             </Button>
           ))}
       </CardActions>

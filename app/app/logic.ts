@@ -1,6 +1,5 @@
 import type { User } from "@supabase/supabase-js";
 import { useRouteLoaderData } from "react-router";
-import { Activity, type Uuid } from "~/lib/schema";
 
 export function isLoggedIn(): boolean {
   return currentUser() !== null;

@@ -261,6 +261,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
             key={activity.id}
             activity={activity}
             joined={true}
+            hosting={true}
             actions={
               <>
                 <Button onClick={() => openEditDialog(activity)}>Edit</Button>
