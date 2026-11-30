@@ -7,17 +7,17 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import type { ReactNode } from "react";
-import { joinedActivities } from "~/logic";
 import type { Activity } from "~/lib/schema";
 
 export default function ActivityCard({
   activity,
+  joined,
   actions,
 }: {
   activity: Activity;
+  joined: boolean;
   actions?: ReactNode;
 }) {
-  const joined = joinedActivities().includes(activity.id);
   return (
     <Card
       sx={(theme) => ({

@@ -64,3 +64,14 @@ export const UpdateActivity = NewActivity.omit({ is_private: true })
   .strict();
 
 export type UpdateActivity = z.infer<typeof UpdateActivity>;
+
+export const ActivityMember = z.object({
+  activity_id: z.uuid(),
+  user_id: z.uuid(),
+  joined_at: z.coerce.date(),
+});
+export type ActivityMember = z.infer<typeof ActivityMember>;
+export const ActivityAndMembers = Activity.extend({
+  activity_members: ActivityMember.array(),
+});
+export type ActivityAndMembers = z.infer<typeof ActivityAndMembers>;
