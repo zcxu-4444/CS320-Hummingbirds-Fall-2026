@@ -9,6 +9,7 @@ import { alpha } from "@mui/material/styles";
 import { useState, type ReactNode } from "react";
 import { useRevalidator } from "react-router";
 import type { Activity } from "~/lib/schema";
+import FoodPoll from "~/components/FoodPoll";
 
 export default function ActivityCard({
   activity,
@@ -76,6 +77,10 @@ export default function ActivityCard({
           <Typography variant="body2" color="error" sx={{ mt: 1 }}>
             {error}
           </Typography>
+        )}
+        {/* Food activities get a poll once you've joined (or if you're hosting). */}
+        {activity.category === "food" && (joined || hosting) && (
+          <FoodPoll activityId={activity.id} isHost={hosting} />
         )}
       </CardContent>
       <CardActions
