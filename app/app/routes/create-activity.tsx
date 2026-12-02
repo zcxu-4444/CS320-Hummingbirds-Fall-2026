@@ -12,12 +12,13 @@ import {
   DialogTitle,
   Stack,
   TextField,
+  MenuItem,
   Typography,
 } from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
 import { requireFullProfile } from "~/auth.server";
 import { data } from "react-router";
-import { Activity } from "~/lib/schema";
+import { Activity, Category } from "~/lib/schema";
 
 type ActivityForm = {
   title: string;
@@ -261,6 +262,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
             key={activity.id}
             activity={activity}
             joined={true}
+            hosting={true}
             actions={
               <>
                 <Button onClick={() => openEditDialog(activity)}>Edit</Button>
@@ -331,6 +333,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 fullWidth
               />
               <TextField
+                select
                 label="Category"
                 value={form.category}
                 onChange={(event) =>
@@ -338,7 +341,13 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 }
                 required
                 fullWidth
-              />
+              >
+                {Category.options.map((category) => (
+                  <MenuItem key={category} value={category}>
+                    {category.charAt(0).toUpperCase() + category.slice(1)}
+                  </MenuItem>
+                ))}
+              </TextField>
               <TextField
                 label="Location"
                 value={form.location}
