@@ -21,7 +21,7 @@ We built Activifind as Team Hummingbirds for CS 320 at UMass Amherst (Fall 2026)
 
 **Main features:**
 
-- **UMass sign-in:** sign in with Google. Only `@umass.edu` accounts are allowed, so everyone on the app is a UMass student.
+- **UMass sign-in:** sign in with Google. Only `@umass.edu` accounts are allowed, so everyone on the app is affiliated with the university.
 - **Profiles:** your name and picture come from your Google account. Add a bio and pick your interests.
 - **Discover:** browse upcoming activities other students are hosting and search them by title.
 - **Join and leave:** join activities that aren't full, and leave anytime before they start.
@@ -51,7 +51,7 @@ We built Activifind as Team Hummingbirds for CS 320 at UMass Amherst (Fall 2026)
 4. Click **My Activities** to see everything you've joined or are hosting. Click **Leave** to leave an activity.
 5. Click **Create Activity** to host your own. Fill out the title, category, location, time, and how many people can join, then save it. You can edit or cancel it before it starts.
 6. For food activities, click **Food poll** on the activity card. The host starts the poll and picks restaurants, and everyone who joined votes on where to eat.
-7. When it's time to decide, the host clicks **Pick the winner** and spins the roulette wheel. The winner gets saved so everyone sees the same restaurant.
+7. When it's time to decide, the host clicks **Pick the winner** and spins the roulette wheel (if there was not a clear winner). The winner gets saved so everyone sees the same restaurant.
 8. Click your profile picture in the navbar to see your profile and edit your bio and interests.
 9. If you leave out a required field when creating an activity or signing up, the page shows an error message saying what's wrong instead of saving.
 
