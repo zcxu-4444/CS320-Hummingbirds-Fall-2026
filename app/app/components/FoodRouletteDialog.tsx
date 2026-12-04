@@ -81,6 +81,9 @@ export default function FoodRouletteDialog({
   onResolve,
 }: FoodRouletteDialogProps) {
   const [rotation, setRotation] = useState(0);
+  // The angle currently drawn on screen, animated toward `rotation`.
+  const [shownRotation, setShownRotation] = useState(0);
+  const shownRef = useRef(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState("");
   const [error, setError] = useState("");
@@ -88,6 +91,35 @@ export default function FoodRouletteDialog({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
+
+  // Animate the drawn angle from where it is to the new target.
+  useEffect(() => {
+    const from = shownRef.current;
+    const to = rotation;
+    if (from === to) return;
+
+    // Jump straight back when the wheel is reset.
+    if (to === 0) {
+      shownRef.current = 0;
+      setShownRotation(0);
+      return;
+    }
+
+    const startTime = performance.now();
+    let frame = 0;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / DURATION);
+      const eased = 1 - Math.pow(1 - t, 4); // fast start, slow stop
+      const angle = from + (to - from) * eased;
+      shownRef.current = angle;
+      setShownRotation(angle);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [rotation]);
 
   // Reset the wheel when the popup opens.
   useEffect(() => {
@@ -269,13 +301,7 @@ export default function FoodRouletteDialog({
 
             {/* ROTATING WHEEL */}
             <g
-              style={{
-                transform: `rotate(${rotation}deg)`,
-                transformOrigin:
-                  `${CENTER}px ${CENTER}px`,
-                transition:
-                  `transform ${DURATION}ms cubic-bezier(0.12,0.76,0.12,1)`,
-              }}
+              transform={`rotate(${shownRotation} ${CENTER} ${CENTER})`}
             >
               {count === 1 && (
                 <circle
@@ -332,14 +358,7 @@ export default function FoodRouletteDialog({
                         }
                         fontSize={count > 8 ? 10 : 12}
                         fontWeight={700}
-                        style={{
-                          transform:
-                            `rotate(${-rotation}deg)`,
-                          transformOrigin:
-                            `${labelPoint.x}px ${labelPoint.y}px`,
-                          transition:
-                            `transform ${DURATION}ms cubic-bezier(0.12,0.76,0.12,1)`,
-                        }}
+                        transform={`rotate(${-shownRotation} ${labelPoint.x} ${labelPoint.y})`}
                       >
                         {lines.map((line, i) => (
                           <tspan
