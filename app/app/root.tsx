@@ -10,6 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { NavBar } from "./components/NavBar";
+import ReportButton from "./components/ReportButton";
 import { deepPurple, purple } from "@mui/material/colors";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { getSupabaseServerClient } from "./supabase/server";
@@ -66,6 +67,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <ThemeProvider theme={theme}>
           <NavBar />
+          <ReportButton />
           <main className="flex flex-col gap-4 items-center justify-center pt-16 pb-4">
             {children}
           </main>
