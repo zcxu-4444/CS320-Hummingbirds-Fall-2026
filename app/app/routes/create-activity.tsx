@@ -53,7 +53,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function CreateActivity() {
-  return <h1>Create Activity</h1>;
+
   const [activities, setActivities] = useState<Activity[]>([]);
   const [form, setForm] = useState<ActivityForm>(emptyForm);
   const [dialogOpen, setDialogOpen] = useState(false);
