@@ -220,7 +220,9 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: "auto", px: 3, py: 5 }}>
+    // width: 100% stops this box shrinking to one card's width inside the
+    // centred <main>, so the grid below has room for several columns.
+    <Box sx={{ width: "100%", maxWidth: 1100, mx: "auto", px: 3, py: 5 }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1}
