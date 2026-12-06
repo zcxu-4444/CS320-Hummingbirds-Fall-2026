@@ -160,7 +160,9 @@ describe("Database security (row-level security)", () => {
     });
 
     it("can't create your profile with someone else's email", async () => {
-      const victim = await newUser();
+      const victim = await createTestUser();
+      users.push(victim);
+
       const attacker = await createTestUser();
       users.push(attacker);
 
@@ -171,7 +173,7 @@ describe("Database security (row-level security)", () => {
         bio: "",
       });
 
-      expect(error).not.toBeNull();
+      expect(error?.code).toBe("42501");
     });
 
     it("can create your profile with your own email", async () => {
