@@ -47,3 +47,17 @@ create policy "read members"
 --    Users can still edit the fields the profile page edits.
 revoke update on public.profiles from authenticated;
 grant update (full_name, bio, interests) on public.profiles to authenticated;
+
+-- 3. When creating a profile, the email has to be the one on your sign-in.
+--    Before this, the insert rule only checked the id, so someone could create
+--    their first profile with their own id but another student's email.
+drop policy if exists "create own profile" on public.profiles;
+
+create policy "create own profile"
+  on public.profiles
+  for insert
+  to authenticated
+  with check (
+    id = auth.uid()
+    and lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );

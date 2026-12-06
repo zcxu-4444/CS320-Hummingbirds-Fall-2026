@@ -11,6 +11,7 @@ import {
 } from "vitest";
 
 import {
+  createTestUser,
   deleteTestUser,
   type TestUser,
 } from "../helpers/auth";
@@ -156,6 +157,35 @@ describe("Database security (row-level security)", () => {
 
       expect(error).toBeNull();
       expect(data).toEqual([{ bio: "updated bio", interests: ["games"] }]);
+    });
+
+    it("can't create your profile with someone else's email", async () => {
+      const victim = await newUser();
+      const attacker = await createTestUser();
+      users.push(attacker);
+
+      const { error } = await userDb(attacker).from("profiles").insert({
+        id: attacker.id,
+        email: victim.email,
+        full_name: "Fake",
+        bio: "",
+      });
+
+      expect(error).not.toBeNull();
+    });
+
+    it("can create your profile with your own email", async () => {
+      const user = await createTestUser();
+      users.push(user);
+
+      const { error } = await userDb(user).from("profiles").insert({
+        id: user.id,
+        email: user.email,
+        full_name: "Real",
+        bio: "",
+      });
+
+      expect(error).toBeNull();
     });
 
     it("can't create a profile for someone else", async () => {
