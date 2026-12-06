@@ -5,3 +5,8 @@
 # React Router
 /.react-router/
 /build/
+
+# Integration testing
+.env.test
+.env.test.local
+/coverage/

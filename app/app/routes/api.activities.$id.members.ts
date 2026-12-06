@@ -77,9 +77,48 @@ export async function action({ request, params }: Route.ActionArgs) {
     .insert({ activity_id: activity.id, user_id: auth.user.id });
 
   if (error) {
-    if (error.code === "23505") return errorResponse(409, "ALREADY_JOINED", "You already joined this activity");
+    if (
+      error.code === "23505" ||
+      (error.code === "P0001" && error.message === "Already joined")
+    ) {
+      return errorResponse(
+        409,
+        "ALREADY_JOINED",
+        "You already joined this activity"
+      );
+    }
+
+    if (
+      error.code === "P0001" &&
+      error.message === "Activity is full"
+    ) {
+      return errorResponse(
+        409,
+        "ACTIVITY_FULL",
+        "This activity is full"
+      );
+    }
+
+    if (
+      error.code === "P0001" &&
+      (
+        error.message === "Activity has already started" ||
+        error.message.startsWith("Activity is ")
+      )
+    ) {
+      return errorResponse(
+        409,
+        "ACTIVITY_CLOSED",
+        "This activity is no longer open"
+      );
+    }
+
     console.error("joinActivity failed:", error);
-    return errorResponse(500, "SERVER_ERROR", "Something went wrong joining the activity");
+    return errorResponse(
+      500,
+      "SERVER_ERROR",
+      "Something went wrong joining the activity"
+    );
   }
 
   return Response.json({ joined: true }, { status: 201 });
