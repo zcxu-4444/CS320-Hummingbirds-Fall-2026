@@ -18,12 +18,13 @@ import {
 import ActivityCard from "~/components/ActivityCard";
 import { requireFullProfile } from "~/auth.server";
 import { data } from "react-router";
-import { Activity, Category } from "~/lib/schema";
+import { Activity, Category, categoryLabel } from "~/lib/schema";
 
 type ActivityForm = {
   title: string;
   description: string;
   category: string;
+  customCategory: string;
   location: string;
   startTime: string;
   capacity: string;
@@ -33,6 +34,7 @@ const emptyForm: ActivityForm = {
   title: "",
   description: "",
   category: "",
+  customCategory: "",
   location: "",
   startTime: "",
   capacity: "10",
@@ -52,6 +54,7 @@ function activityToForm(activity: Activity): ActivityForm {
     title: activity.title,
     description: activity.description,
     category: activity.category,
+    customCategory: activity.custom_category ?? "",
     location: activity.location_name,
     startTime: localStart,
     capacity: String(activity.capacity),
@@ -72,6 +75,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,
@@ -171,6 +175,11 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
       title: form.title.trim(),
       description: form.description.trim(),
       category: form.category.trim(),
+      // Only "Other" activities keep a typed-in type.
+      custom_category:
+        form.category === "other" && form.customCategory.trim()
+          ? form.customCategory.trim()
+          : null,
       location_name: form.location.trim(),
       start_time: new Date(form.startTime),
       capacity: Number(form.capacity),
@@ -340,18 +349,39 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 select
                 label="Category"
                 value={form.category}
-                onChange={(event) =>
-                  setForm({ ...form, category: event.target.value })
-                }
+                onChange={(event) => {
+                  const category = event.target.value;
+                  setForm({
+                    ...form,
+                    category,
+                    // Restaurant activities are in town, so start the location at Amherst.
+                    location:
+                      category === "food" && !form.location.trim()
+                        ? "Amherst"
+                        : form.location,
+                  });
+                }}
                 required
                 fullWidth
               >
                 {Category.options.map((category) => (
                   <MenuItem key={category} value={category}>
-                    {category.charAt(0).toUpperCase() + category.slice(1)}
+                    {categoryLabel(category)}
                   </MenuItem>
                 ))}
               </TextField>
+              {form.category === "other" && (
+                <TextField
+                  label="What kind of activity?"
+                  placeholder="e.g. Movie night, Hackathon, Thrifting"
+                  value={form.customCategory}
+                  onChange={(event) =>
+                    setForm({ ...form, customCategory: event.target.value })
+                  }
+                  required
+                  fullWidth
+                />
+              )}
               <TextField
                 label="Location"
                 value={form.location}

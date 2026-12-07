@@ -7,12 +7,50 @@ export type Uuid = z.infer<typeof Uuid>;
 export const Category = z.enum([
   "food",
   "sports",
+  "fitness",
+  "outdoors",
   "study",
   "social",
   "games",
+  "music",
+  "arts",
+  "volunteering",
   "other",
 ]);
 export type Category = z.infer<typeof Category>;
+
+// What each category is called on screen. "food" is stored as "food" but
+// shown as "Restaurant", since those activities are about going out to eat.
+const CATEGORY_LABELS: Record<Category, string> = {
+  food: "Restaurant",
+  sports: "Sports",
+  fitness: "Fitness",
+  outdoors: "Outdoors",
+  study: "Study",
+  social: "Social",
+  games: "Games",
+  music: "Music",
+  arts: "Arts",
+  volunteering: "Volunteering",
+  other: "Other",
+};
+
+export function categoryLabel(category: Category) {
+  return CATEGORY_LABELS[category];
+}
+
+// Interests can be one of the categories or anything the user typed in.
+// Categories show their name ("food" shows as "Restaurant"); typed ones show as is.
+export function interestLabel(interest: string) {
+  const category = Category.safeParse(interest);
+  return category.success ? categoryLabel(category.data) : interest;
+}
+
+// The categories offered as interests. "Other" is left out since users can
+// type their own interest instead.
+export const INTEREST_OPTIONS: string[] = Category.options.filter(
+  (category) => category !== "other"
+);
 
 // =====================================
 // PROFILE SCHEMAS
@@ -23,8 +61,9 @@ export const Profile = z.object({
   email: z.email(),
   full_name: z.string().trim().nonempty("Full name is required"),
   bio: z.string().trim(),
-  // Stored as an array in Postgres; duplicates are removed.
-  interests: Category.array().transform(
+  // Stored as an array in Postgres; duplicates are removed. Each one is a
+  // category (like "food") or something the user typed (like "Chess").
+  interests: z.string().trim().min(1).max(30).array().transform(
     (interests) => [...new Set(interests)]
   ),
   created_at: z.coerce.date(),
@@ -54,6 +93,8 @@ export const Activity = z.object({
   title: z.string().nonempty("Title is required"),
   description: z.string(),
   category: Category,
+  // What the host typed when they picked "Other" (e.g. "Movie night").
+  custom_category: z.string().trim().nullish(),
   location_name: z.string().nonempty(
     "Location must be specified"
   ),
@@ -72,6 +113,7 @@ export const NewActivity = Activity.pick({
   title: true,
   description: true,
   category: true,
+  custom_category: true,
   location_name: true,
   start_time: true,
   capacity: true,

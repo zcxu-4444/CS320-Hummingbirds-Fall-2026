@@ -12,6 +12,7 @@ export async function loadUpcomingActivities(supabase: SupabaseClient) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,

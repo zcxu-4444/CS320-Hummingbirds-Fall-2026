@@ -15,7 +15,12 @@ import {
 import type { Route } from "./+types/profile";
 import { requireFullProfile } from "~/auth.server";
 import { data, useLoaderData } from "react-router";
-import { Category, Profile, type NewProfile } from "~/lib/schema";
+import {
+  INTEREST_OPTIONS,
+  interestLabel,
+  Profile,
+  type NewProfile,
+} from "~/lib/schema";
 import type { User } from "@supabase/supabase-js";
 
 function profileToForm(profile: Profile): NewProfile {
@@ -151,11 +156,24 @@ export default function ProfilePage() {
                   />
                   <Autocomplete
                     multiple
-                    options={Category.options}
+                    freeSolo
+                    options={INTEREST_OPTIONS}
+                    getOptionLabel={(interest) => interestLabel(interest)}
                     value={form.interests}
-                    onChange={(_, interests) => setForm({ ...form, interests })}
+                    onChange={(_, interests) =>
+                      setForm({
+                        ...form,
+                        interests: interests
+                          .map((interest) => interest.trim())
+                          .filter((interest) => interest !== ""),
+                      })
+                    }
                     renderInput={(params) => (
-                      <TextField {...params} label="Interests" />
+                      <TextField
+                        {...params}
+                        label="Interests"
+                        helperText="Pick from the list or type your own and press Enter"
+                      />
                     )}
                   />
                   <Stack
@@ -226,7 +244,7 @@ export default function ProfilePage() {
                       {profile.interests.map((interest) => (
                         <Chip
                           key={interest}
-                          label={interest}
+                          label={interestLabel(interest)}
                           color="primary"
                           variant="outlined"
                         />
