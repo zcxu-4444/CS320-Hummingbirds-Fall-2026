@@ -13,7 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Category } from "~/lib/schema";
+import { INTEREST_OPTIONS, interestLabel } from "~/lib/schema";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, responseHeaders } = await requireAuth(request);
@@ -31,7 +31,7 @@ export default function SignupPage() {
   const { user, headers } = useLoaderData<{ user: User; headers: Headers }>();
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
-  const [interests, setInterests] = useState<Category[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const createProfile = async () => {
     const response = await fetch("/api/profiles", {
@@ -97,11 +97,23 @@ export default function SignupPage() {
                 />
                 <Autocomplete
                   multiple
-                  options={Category.options}
+                  freeSolo
+                  options={INTEREST_OPTIONS}
+                  getOptionLabel={(interest) => interestLabel(interest)}
                   value={interests}
-                  onChange={(_, interests) => setInterests(interests)}
+                  onChange={(_, interests) =>
+                    setInterests(
+                      interests
+                        .map((interest) => interest.trim())
+                        .filter((interest) => interest !== "")
+                    )
+                  }
                   renderInput={(params) => (
-                    <TextField {...params} label="Interests" />
+                    <TextField
+                      {...params}
+                      label="Interests"
+                      helperText="Pick from the list or type your own and press Enter"
+                    />
                   )}
                 />
                 <Button onClick={createProfile} variant="contained">

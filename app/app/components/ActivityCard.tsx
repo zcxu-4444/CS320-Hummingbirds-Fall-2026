@@ -15,7 +15,11 @@ import {
 import { alpha } from "@mui/material/styles";
 import { useState, type ReactNode } from "react";
 import { useRevalidator } from "react-router";
-import type { Activity, ActivityMember } from "~/lib/schema";
+import {
+  categoryLabel,
+  type Activity,
+  type ActivityMember,
+} from "~/lib/schema";
 import FoodPoll from "~/components/FoodPoll";
 import ReportButton from "./ReportButton";
 
@@ -36,6 +40,14 @@ function longDate(date: Date) {
     dateStyle: "full",
     timeStyle: "short",
   });
+}
+
+// The category shown on the card: the typed-in type for "Other" activities,
+// otherwise the category's name (e.g. "food" shows as "Restaurant").
+function categoryText(activity: Activity) {
+  return activity.category === "other" && activity.custom_category
+    ? activity.custom_category
+    : categoryLabel(activity.category);
 }
 
 export default function ActivityCard({
@@ -164,6 +176,11 @@ export default function ActivityCard({
             <Typography variant="h5" component="div">
               {activity.title}
             </Typography>
+            <Chip
+              size="small"
+              label={categoryText(activity)}
+              sx={{ mt: 0.5, mb: 0.5 }}
+            />
             {/* One-line summary: time and spots. */}
             <Typography
               variant="body2"
@@ -223,11 +240,10 @@ export default function ActivityCard({
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
               <span>{activity.title}</span>
               <Chip
-                label={activity.category}
+                label={categoryText(activity)}
                 size="small"
                 color="primary"
                 variant="outlined"
-                sx={{ textTransform: "capitalize" }}
               />
             </Stack>
           </DialogTitle>
