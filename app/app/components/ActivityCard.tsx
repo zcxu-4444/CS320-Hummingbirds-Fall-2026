@@ -110,7 +110,7 @@ export default function ActivityCard({
       ? `Capacity: ${activity.capacity}`
       : isFull
         ? "Full"
-        : `${memberCount}/${activity.capacity} spots`;
+        : `${memberCount}/${activity.capacity} spots filled`;
 
   function openDetails() {
     if (showDetails) setDetailsOpen(true);
