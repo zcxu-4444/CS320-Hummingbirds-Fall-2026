@@ -316,7 +316,7 @@ export default function FoodPollDialog({
         </IconButton>
 
         {/* HEADER */}
-        <Box sx={{ pt: 2 }}>
+        <Box sx={{ pt: 4 }}>
           <Box
             sx={{
               display: "flex",

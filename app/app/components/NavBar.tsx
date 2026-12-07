@@ -128,7 +128,10 @@ function ProfilePic({ user }: { user: User }) {
   return (
     <Avatar
       src={user.user_metadata?.avatar_url}
-      slotProps={{ img: { referrerPolicy: "no-referrer" } }}
+      slotProps={{
+        img: { referrerPolicy: "no-referrer", alt: "Profile picture" },
+      }}
+      aria-label="Profile"
     />
   );
 }

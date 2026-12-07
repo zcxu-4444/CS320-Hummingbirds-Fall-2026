@@ -15,7 +15,11 @@ export default function ReportButton({ activityId }: { activityId: Uuid }) {
 
   return (
     <>
-      <IconButton color="error" onClick={() => setReportOpen(true)}>
+      <IconButton
+        color="error"
+        onClick={() => setReportOpen(true)}
+        aria-label="Report this activity"
+      >
         <Flag />
       </IconButton>
 
