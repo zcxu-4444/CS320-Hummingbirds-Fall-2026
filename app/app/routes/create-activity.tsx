@@ -265,6 +265,8 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
             activity={activity}
             joined={true}
             hosting={true}
+            // Hosts see full details via Edit, so no details popup here.
+            showDetails={false}
             actions={
               <>
                 <Button onClick={() => openEditDialog(activity)}>Edit</Button>
