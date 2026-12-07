@@ -111,7 +111,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <Box sx={{ width: "100%", maxWidth: 720, px: 3, py: 5 }}>
+    <Box>
       <Stack spacing={4}>
         <Stack spacing={2}>
           <Typography variant="h4" component="h1" gutterBottom>

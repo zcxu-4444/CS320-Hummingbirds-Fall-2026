@@ -78,7 +78,7 @@ function Content({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ paddingTop: 16, paddingBottom: isMobile ? 64 : 0 }}>
       <NavBar isMobile={isMobile} />
-      <main className="flex flex-col gap-4 items-center justify-center pt-16 pb-4">
+      <main className="flex flex-col gap-4 items-center justify-center p-6">
         {children}
       </main>
     </div>
