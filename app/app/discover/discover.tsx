@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Box,
   InputAdornment,
   Stack,
   SvgIcon,
@@ -31,9 +32,12 @@ export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
     : activities;
 
   return (
-    <Stack spacing={2} className="w-full max-w-xl p-4">
+    // Wide page so the grid below has room for up to three cards per row.
+    <Stack spacing={4} className="w-full max-w-6xl p-4">
       <TextField
         fullWidth
+        // Keep the search bar at its original width (max-w-xl), centred.
+        className="max-w-xl self-center"
         placeholder="Search activities…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -58,9 +62,18 @@ export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
         }}
       />
 
-      {filtered.map((activity) => (
-        <ActivityCard key={activity.id} activity={activity} joined={false} />
-      ))}
+      {/* Grid: each card is at least 280px wide; as many columns as fit. */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+          gap: 4,
+        }}
+      >
+        {filtered.map((activity) => (
+          <ActivityCard key={activity.id} activity={activity} joined={false} />
+        ))}
+      </Box>
 
       {filtered.length === 0 && (
         <Typography color="text.secondary" sx={{ textAlign: "center" }}>
