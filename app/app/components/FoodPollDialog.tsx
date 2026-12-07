@@ -126,115 +126,6 @@ export default function FoodPollDialog({
     );
   }
 
-  // Add an existing catalog restaurant to the poll
-  // through the API, or add a custom name to the preview.
-  async function addRestaurant() {
-    const name = input.trim();
-
-    if (!name || busy || isClosed) return;
-
-    setError("");
-    setSuccess("");
-
-    const savedOption = findOption(name);
-
-    if (savedOption) {
-      setError(
-        "This restaurant is already an option in this poll."
-      );
-      return;
-    }
-
-    const catalogMatch = catalogRestaurants.find(
-      (restaurant) =>
-        restaurant.name.toLowerCase() === name.toLowerCase()
-    );
-
-    if (catalogMatch) {
-      if (!canEdit || !onAddOption) {
-        setError(
-          "Only the activity host can add this restaurant " +
-          "as a voting option."
-        );
-        return;
-      }
-
-      setBusy(true);
-
-      try {
-        await onAddOption(catalogMatch.id);
-
-        setHiddenNames((previous) =>
-          previous.filter(
-            (item) =>
-              item.toLowerCase() !== name.toLowerCase()
-          )
-        );
-
-        setInput("");
-        setSuccess("Restaurant added to the poll!");
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not add restaurant to the poll."
-        );
-      } finally {
-        setBusy(false);
-      }
-
-      return;
-    }
-
-    const alreadyVisible = restaurants.some(
-      (restaurant) =>
-        restaurant.toLowerCase() === name.toLowerCase()
-    );
-
-    if (alreadyVisible) {
-      setError("This restaurant is already on the list.");
-      return;
-    }
-
-    // Unknown names are frontend preview entries only.
-    setCustomNames((previous) => [...previous, name]);
-
-    setHiddenNames((previous) =>
-      previous.filter(
-        (item) =>
-          item.toLowerCase() !== name.toLowerCase()
-      )
-    );
-
-    setInput("");
-    setSuccess(
-      "Added to preview only. This restaurant " +
-      "is not yet available for voting."
-    );
-  }
-
-  // The X button hides a name locally.
-  // It does not delete anything from Supabase.
-  function removeRestaurant(name: string) {
-    if (busy || isClosed) return;
-
-    setCustomNames((previous) =>
-      previous.filter(
-        (item) =>
-          item.toLowerCase() !== name.toLowerCase()
-      )
-    );
-
-    setHiddenNames((previous) => [...previous, name]);
-
-    if (selected === name) {
-      setSelected("");
-    }
-
-    setError("");
-    setSuccess("Restaurant hidden from this preview.");
-  }
-
   async function submitVote() {
     if (!selected || busy || isClosed) return;
 
@@ -361,65 +252,6 @@ export default function FoodPollDialog({
           </Typography>
         </Box>
 
-        {/* ADD RESTAURANT */}
-        {!isClosed && (
-          <Box
-            sx={{
-              display: "flex",
-              gap: 0.8,
-              mb: 2.4,
-            }}
-          >
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Enter a restaurant name"
-              value={input}
-              disabled={busy}
-              onChange={(event) =>
-                setInput(event.target.value)
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  void addRestaurant();
-                }
-              }}
-              slotProps={{
-                htmlInput: {
-                  maxLength: 32,
-                },
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  height: 40,
-                  borderRadius: "10px",
-                  fontSize: 13,
-                },
-              }}
-            />
-
-            <Button
-              variant="contained"
-              aria-label="Add restaurant"
-              onClick={() => void addRestaurant()}
-              disabled={!input.trim() || busy}
-              sx={{
-                minWidth: 40,
-                height: 40,
-                p: 0,
-                bgcolor: "#7136D9",
-                borderRadius: "10px",
-                boxShadow: "none",
-                "&:hover": {
-                  bgcolor: "#512395",
-                },
-              }}
-            >
-              <Add />
-            </Button>
-          </Box>
-        )}
-
         {/* LIST HEADER */}
         <Box
           sx={{
@@ -538,21 +370,6 @@ export default function FoodPollDialog({
                     },
                   }}
                 />
-
-                {!isClosed && (
-                  <IconButton
-                    size="small"
-                    disabled={busy}
-                    aria-label={`Hide ${name} from preview`}
-                    onClick={() => removeRestaurant(name)}
-                    sx={{
-                      color: "#9786A7",
-                      p: 0.4,
-                    }}
-                  >
-                    <Close sx={{ fontSize: 14 }} />
-                  </IconButton>
-                )}
               </Box>
             );
           })}
@@ -578,17 +395,6 @@ export default function FoodPollDialog({
               : canEdit
                 ? "Pick a restaurant to add it to the poll and vote for it."
                 : "Select a poll option to vote."}
-          </Typography>
-
-          <Typography
-            sx={{
-              fontSize: 11,
-              color: "#88799D",
-              mb: 2,
-            }}
-          >
-            Only saved poll options can receive votes.
-            Hiding a restaurant changes this preview only.
           </Typography>
 
           {error && (
