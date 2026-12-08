@@ -1,4 +1,4 @@
-import { Uuid, UpdateActivity } from "~/lib/schema";
+import { Uuid, UpdateActivity, resolveCustomCategory } from "~/lib/schema";
 import type { Route } from "./+types/api.activities.$id";
 import { getSupabaseForRequest } from "~/lib/supabase.server";
 
@@ -41,6 +41,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,
@@ -216,6 +217,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,
@@ -287,6 +289,33 @@ export async function action({ request, params }: Route.ActionArgs) {
     );
   }
 
+  // If the category or the "Other" type is changing, check the combination
+  // they end up as: "Other" needs a typed-in type, other categories clear it.
+  if (
+    validated.category !== undefined ||
+    validated.custom_category !== undefined
+  ) {
+    const customCategory = resolveCustomCategory(
+      validated.category ?? activity.category,
+      validated.custom_category !== undefined
+        ? validated.custom_category
+        : activity.custom_category,
+    );
+    if ("error" in customCategory) {
+      return Response.json(
+        {
+          error: {
+            code: "INVALID_INPUT",
+            message: customCategory.error,
+            fields: { custom_category: customCategory.error },
+          },
+        },
+        { status: 400 },
+      );
+    }
+    validated.custom_category = customCategory.value;
+  }
+
   // An empty update is a successful no-op.
   if (Object.keys(validated).length === 0) {
     return Response.json({ activity });
@@ -339,6 +368,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,

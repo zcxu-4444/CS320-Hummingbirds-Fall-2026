@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, CircularProgress, Stack, Typography } from "@mui/material";
 import FoodPollDialog from "~/components/FoodPollDialog";
 import FoodRouletteDialog from "~/components/FoodRouletteDialog";
@@ -42,6 +42,25 @@ export default function FoodPoll({
   const [error, setError] = useState("");
   const [pollOpen, setPollOpen] = useState(false);
   const [rouletteOpen, setRouletteOpen] = useState(false);
+
+  // Check the poll as soon as the card shows up, so a card whose restaurant
+  // is already picked just shows the restaurant instead of a "Food poll" button.
+  useEffect(() => {
+    let cancelled = false;
+    loadPoll(activityId)
+      .then((latest) => {
+        if (!cancelled && latest?.is_resolved) {
+          setPoll(latest);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {
+        // Not fatal: the "Food poll" button still works.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activityId]);
 
   function showError(err: unknown, fallback: string) {
     setError(err instanceof Error ? err.message : fallback);
@@ -156,7 +175,7 @@ export default function FoodPoll({
         )
       ) : poll.is_resolved ? (
         <Typography sx={{ fontWeight: 700 }}>
-          We're going to {poll.winner?.name ?? "the winning restaurant"}!
+          📍 {poll.winner?.name ?? "Restaurant picked"}
         </Typography>
       ) : (
         <Stack direction="row" spacing={1}>

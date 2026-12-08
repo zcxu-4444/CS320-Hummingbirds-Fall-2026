@@ -127,6 +127,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       title,
       description,
       category,
+      custom_category,
       location_name,
       start_time,
       capacity,
