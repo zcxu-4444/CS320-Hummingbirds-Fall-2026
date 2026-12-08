@@ -1,4 +1,4 @@
-import { Activity, NewActivity } from "~/lib/schema";
+import { Activity, NewActivity, resolveCustomCategory } from "~/lib/schema";
 import type { Route } from "./+types/api.activities";
 import { getSupabaseForRequest } from "~/lib/supabase.server";
 
@@ -69,7 +69,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
 
   if (search) {
-    query = query.ilike("title", `%${search}%`);
+    // Match the title or the typed-in type of "Other" activities. Characters
+    // that have special meaning in the filter are turned into spaces.
+    const term = search.replace(/[,()"\\%_*]/g, " ").trim();
+    if (term) {
+      query = query.or(
+        `title.ilike.%${term}%,custom_category.ilike.%${term}%`
+      );
+    }
   }
 
   const { data, error } = await query;
@@ -157,13 +164,31 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
+  // "Other" activities need a typed-in type; other categories don't keep one.
+  const customCategory = resolveCustomCategory(
+    newActivity.data.category,
+    newActivity.data.custom_category,
+  );
+  if ("error" in customCategory) {
+    return Response.json(
+      {
+        error: {
+          code: "INVALID_INPUT",
+          message: customCategory.error,
+          fields: { custom_category: customCategory.error },
+        },
+      },
+      { status: 400 }
+    );
+  }
+
   const { data, error } = await auth.supabase
     .from("activities")
     .insert({
       title: newActivity.data.title,
       description: newActivity.data.description,
       category: newActivity.data.category,
-      custom_category: newActivity.data.custom_category ?? null,
+      custom_category: customCategory.value,
       location_name: newActivity.data.location_name,
       start_time: newActivity.data.start_time,
       capacity: newActivity.data.capacity,

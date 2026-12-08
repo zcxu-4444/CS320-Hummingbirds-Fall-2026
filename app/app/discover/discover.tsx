@@ -8,7 +8,10 @@ import {
   Typography,
 } from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
-import type { ActivityAndMembers } from "~/lib/schema";
+import {
+  activityCategoryText,
+  type ActivityAndMembers,
+} from "~/lib/schema";
 
 // Small magnifying-glass icon drawn with MUI's SvgIcon (no extra icon package needed).
 function SearchIcon() {
@@ -23,11 +26,15 @@ export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
   // What the user has typed into the search box.
   const [query, setQuery] = useState("");
 
-  // Keep only activities whose title contains the search text (case-insensitive).
+  // Keep only activities whose title or category contains the search text
+  // (case-insensitive). The category is what the card shows, so "restaurant"
+  // finds food activities and "movie night" finds that "Other" type.
   const search = query.trim().toLowerCase();
   const filtered = search
-    ? activities.filter((activity) =>
-        activity.title.toLowerCase().includes(search),
+    ? activities.filter(
+        (activity) =>
+          activity.title.toLowerCase().includes(search) ||
+          activityCategoryText(activity).toLowerCase().includes(search),
       )
     : activities;
 

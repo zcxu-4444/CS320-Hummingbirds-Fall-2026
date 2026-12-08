@@ -39,6 +39,21 @@ export function categoryLabel(category: Category) {
   return CATEGORY_LABELS[category];
 }
 
+// Longest "Other" type a host can type in (e.g. "Movie night").
+export const CUSTOM_CATEGORY_MAX = 40;
+
+// What an activity's category shows as: the typed-in type for "Other"
+// activities, otherwise the category's name (e.g. "food" shows as "Restaurant").
+// Use this anywhere the category is shown or searched so they all match.
+export function activityCategoryText(activity: {
+  category: Category;
+  custom_category?: string | null;
+}) {
+  return activity.category === "other" && activity.custom_category
+    ? activity.custom_category
+    : categoryLabel(activity.category);
+}
+
 // Interests can be one of the categories or anything the user typed in.
 // Categories show their name ("food" shows as "Restaurant"); typed ones show as is.
 export function interestLabel(interest: string) {
@@ -51,6 +66,19 @@ export function interestLabel(interest: string) {
 export const INTEREST_OPTIONS: string[] = Category.options.filter(
   (category) => category !== "other"
 );
+
+// Works out what to save for an activity's "Other" type. Hosts must type one
+// when the category is Other; for any other category it's cleared.
+// Returns the value to save, or an error message.
+export function resolveCustomCategory(
+  category: Category,
+  customCategory: string | null | undefined,
+): { value: string | null } | { error: string } {
+  const typed = customCategory?.trim() || null;
+  if (category !== "other") return { value: null };
+  if (!typed) return { error: "Type what kind of activity it is" };
+  return { value: typed };
+}
 
 // =====================================
 // PROFILE SCHEMAS
@@ -94,7 +122,14 @@ export const Activity = z.object({
   description: z.string(),
   category: Category,
   // What the host typed when they picked "Other" (e.g. "Movie night").
-  custom_category: z.string().trim().nullish(),
+  custom_category: z
+    .string()
+    .trim()
+    .max(
+      CUSTOM_CATEGORY_MAX,
+      `Activity type must be ${CUSTOM_CATEGORY_MAX} characters or less`,
+    )
+    .nullish(),
   location_name: z.string().nonempty(
     "Location must be specified"
   ),
