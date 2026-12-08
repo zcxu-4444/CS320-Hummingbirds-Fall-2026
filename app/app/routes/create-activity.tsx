@@ -222,7 +222,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   return (
     // width: 100% stops this box shrinking to one card's width inside the
     // centred <main>, so the grid below has room for several columns.
-    <Box sx={{ width: "100%", maxWidth: 1100, mx: "auto", px: 3, py: 5 }}>
+    <Box sx={{ width: "100%", maxWidth: 1100, mx: "auto" }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1}
@@ -265,6 +265,8 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
             activity={activity}
             joined={true}
             hosting={true}
+            // Hosts see full details via Edit, so no details popup here.
+            showDetails={false}
             actions={
               <>
                 <Button onClick={() => openEditDialog(activity)}>Edit</Button>

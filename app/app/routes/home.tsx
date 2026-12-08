@@ -7,6 +7,17 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { isMine, loadUpcomingActivities } from "~/lib/activities.server";
 import { data } from "react-router";
 
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "Activifind" },
+    {
+      name: "description",
+      content:
+        "Welcome to Activifind, an app for creating and finding spontaneous activities.",
+    },
+  ];
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, responseHeaders } = getSupabaseServerClient(request);
 
