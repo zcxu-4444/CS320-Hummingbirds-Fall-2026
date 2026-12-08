@@ -18,7 +18,12 @@ import {
 import ActivityCard from "~/components/ActivityCard";
 import { requireFullProfile } from "~/auth.server";
 import { data } from "react-router";
-import { Activity, Category, categoryLabel } from "~/lib/schema";
+import {
+  Activity,
+  Category,
+  categoryLabel,
+  CUSTOM_CATEGORY_MAX,
+} from "~/lib/schema";
 
 type ActivityForm = {
   title: string;
@@ -378,6 +383,10 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                   onChange={(event) =>
                     setForm({ ...form, customCategory: event.target.value })
                   }
+                  helperText={`${form.customCategory.length}/${CUSTOM_CATEGORY_MAX}`}
+                  slotProps={{
+                    htmlInput: { maxLength: CUSTOM_CATEGORY_MAX },
+                  }}
                   required
                   fullWidth
                 />
