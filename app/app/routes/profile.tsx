@@ -22,6 +22,7 @@ import {
   type NewProfile,
 } from "~/lib/schema";
 import type { User } from "@supabase/supabase-js";
+import { Edit, Logout } from "@mui/icons-material";
 
 function profileToForm(profile: Profile): NewProfile {
   return {
@@ -115,16 +116,30 @@ export default function ProfilePage() {
   }
 
   return (
-    <Box sx={{ width: "100%", maxWidth: 720, px: 3, py: 5 }}>
-      <Stack spacing={3}>
-        <Box>
+    <Box>
+      <Stack spacing={4}>
+        <Stack spacing={2}>
           <Typography variant="h4" component="h1" gutterBottom>
             Your profile
           </Typography>
           <Typography color="text.secondary">
             Manage the information other Activifind members see about you.
           </Typography>
-        </Box>
+          <form
+            action="/logout"
+            method="post"
+            style={{ display: "inline-block" }}
+          >
+            <Button
+              type="submit"
+              color="error"
+              variant="contained"
+              startIcon={<Logout />}
+            >
+              Logout
+            </Button>
+          </form>
+        </Stack>
 
         <Card variant="outlined">
           <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
@@ -216,7 +231,11 @@ export default function ProfilePage() {
                       {profile.email}
                     </Typography>
                   </Box>
-                  <Button variant="contained" onClick={startEditing}>
+                  <Button
+                    variant="contained"
+                    onClick={startEditing}
+                    startIcon={<Edit />}
+                  >
                     Edit profile
                   </Button>
                 </Stack>

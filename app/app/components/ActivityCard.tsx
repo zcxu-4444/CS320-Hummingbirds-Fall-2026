@@ -21,6 +21,7 @@ import {
   type ActivityMember,
 } from "~/lib/schema";
 import FoodPoll from "~/components/FoodPoll";
+import ReportButton from "./ReportButton";
 
 // Short form for the card, e.g. "Sat, Dec 13, 6:00 PM".
 function shortDate(date: Date) {
@@ -221,6 +222,8 @@ export default function ActivityCard({
           onClick={(e) => e.stopPropagation()}
           sx={{ display: "flex", justifyContent: "flex-end", padding: 1 }}
         >
+          <ReportButton activityId={activity.id} />
+          <span style={{ flex: 1 }}></span>
           {actions ?? joinButton}
         </CardActions>
       </Card>

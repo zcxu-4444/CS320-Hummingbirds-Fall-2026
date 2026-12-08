@@ -10,29 +10,27 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { NavBar } from "./components/NavBar";
-import ReportButton from "./components/ReportButton";
-import { deepPurple, purple } from "@mui/material/colors";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { getSupabaseServerClient } from "./supabase/server";
+import { useMediaQuery } from "@mui/material";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, responseHeaders } = getSupabaseServerClient(request);
 
   const {
-    data: {user},
+    data: { user },
     error,
   } = await supabase.auth.getUser();
 
   return Response.json(
     {
-      user: error ? null: user,
+      user: error ? null : user,
     },
-    { headers: responseHeaders}
+    { headers: responseHeaders },
   );
 }
 
 export const links: Route.LinksFunction = () => [
-  
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -66,16 +64,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider theme={theme}>
-          <NavBar />
-          <ReportButton />
-          <main className="flex flex-col gap-4 items-center justify-center pt-16 pb-4">
-            {children}
-          </main>
+          <Content>{children}</Content>
         </ThemeProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
     </html>
+  );
+}
+
+function Content({ children }: { children: React.ReactNode }) {
+  const isMobile = useMediaQuery((theme) => theme.breakpoints.down("lg"));
+  return (
+    <div style={{ paddingTop: 16, paddingBottom: isMobile ? 64 : 0 }}>
+      <NavBar isMobile={isMobile} />
+      <main className="flex flex-col gap-4 items-center justify-center p-6">
+        {children}
+      </main>
+    </div>
   );
 }
 
