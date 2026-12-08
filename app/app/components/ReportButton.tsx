@@ -4,37 +4,33 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  IconButton,
   Typography,
 } from "@mui/material";
+import { Flag } from "@mui/icons-material";
+import type { Uuid } from "~/lib/schema";
 
-export default function ReportButton() {
+export default function ReportButton({ activityId }: { activityId: Uuid }) {
   const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <>
-      <Button
-        variant="contained"
-        color="primary"
+      <IconButton
+        color="error"
         onClick={() => setReportOpen(true)}
-        sx={{
-          position: "fixed",
-          bottom: 16,
-          right: 16,
-          zIndex: 1200,
-          height: 36,
-          minWidth: 72,
-          px: 2,
-          borderRadius: 1,
-          textTransform: "none",
-        }}
+        aria-label="Report this activity"
       >
-        Report
-      </Button>
+        <Flag />
+      </IconButton>
 
       <Dialog open={reportOpen} onClose={() => setReportOpen(false)}>
         <DialogContent>
+          <Typography variant="h6" gutterBottom>
+            Report a Concern
+          </Typography>
           <Typography>
-            Please email report@example.com with your complaint
+            Please email report@example.com with your complaint, and mention
+            activity ID <code>{activityId}</code>.
           </Typography>
         </DialogContent>
         <DialogActions>
