@@ -48,6 +48,7 @@ export default function ActivityCard({
   hosting = false,
   actions,
   showDetails = true,
+  past = false,
 }: {
   // Members are optional: Discover and My activities load them, but the
   // create-activity page doesn't (there we only show the capacity).
@@ -58,6 +59,8 @@ export default function ActivityCard({
   // Whether clicking the card opens the details popup. Create-activity turns
   // this off, since hosts already see everything through Edit.
   showDetails?: boolean;
+  // The activity already started: show it read-only (no join, leave or voting).
+  past?: boolean;
 }) {
   const revalidator = useRevalidator();
   const [busy, setBusy] = useState(false);
@@ -94,7 +97,11 @@ export default function ActivityCard({
 
   // Join/Leave/Hosting button, shared by the card and the popup.
   // A full activity can't be joined, but members can still leave it.
-  const joinButton = hosting ? (
+  const joinButton = past ? (
+    <Button variant="outlined" disabled>
+      {hosting ? "You hosted" : "Ended"}
+    </Button>
+  ) : hosting ? (
     <Button variant="outlined" disabled>
       Hosting
     </Button>
@@ -168,11 +175,10 @@ export default function ActivityCard({
             <Typography variant="h5" component="div">
               {activity.title}
             </Typography>
-            <Chip
-              size="small"
-              label={activityCategoryText(activity)}
-              sx={{ mt: 0.5, mb: 0.5 }}
-            />
+            <Stack direction="row" spacing={1} sx={{ mt: 0.5, mb: 0.5 }}>
+              <Chip size="small" label={activityCategoryText(activity)} />
+              {past && <Chip size="small" variant="outlined" label="Past" />}
+            </Stack>
             {/* One-line summary: time and spots. */}
             <Typography
               variant="body2"
@@ -205,7 +211,11 @@ export default function ActivityCard({
               Clicks inside the poll shouldn't open the details popup. */}
           {activity.category === "food" && (joined || hosting) && (
             <Box onClick={(e) => e.stopPropagation()}>
-              <FoodPoll activityId={activity.id} isHost={hosting} />
+              <FoodPoll
+                activityId={activity.id}
+                isHost={hosting}
+                readOnly={past}
+              />
             </Box>
           )}
         </CardContent>
