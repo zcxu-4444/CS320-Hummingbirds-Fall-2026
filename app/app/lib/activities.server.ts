@@ -18,9 +18,6 @@ const ACTIVITY_COLUMNS = `
       activity_members(activity_id, user_id, joined_at)
     `;
 
-// How far back My activities shows past activities.
-const PAST_DAYS = 30;
-
 // Loads every upcoming open activity along with its members, soonest first.
 export async function loadUpcomingActivities(supabase: SupabaseClient) {
   const { data, error } = await supabase
@@ -38,18 +35,15 @@ export async function loadUpcomingActivities(supabase: SupabaseClient) {
   return ActivityAndMembers.array().parse(data);
 }
 
-// Loads open activities that already started in the last 30 days, most
-// recent first, so people can still look back at what they went to.
+// Loads open activities that already started, most recent first, so people
+// can still look back at what they went to.
 // Row level security only returns ones the user is allowed to see.
-export async function loadRecentPastActivities(supabase: SupabaseClient) {
-  const now = new Date();
-  const since = new Date(now.getTime() - PAST_DAYS * 24 * 60 * 60 * 1000);
+export async function loadPastActivities(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("activities")
     .select(ACTIVITY_COLUMNS)
     .eq("status", "open")
-    .lt("start_time", now.toISOString())
-    .gte("start_time", since.toISOString())
+    .lt("start_time", new Date().toISOString())
     .order("start_time", { ascending: false });
 
   if (error) {

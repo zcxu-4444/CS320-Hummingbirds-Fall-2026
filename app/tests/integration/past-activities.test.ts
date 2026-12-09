@@ -5,14 +5,14 @@ import { createUserWithProfile, createActivity } from "../helpers/fixtures";
 import { apiRequest } from "../helpers/api";
 import { adminDb, userDb } from "../helpers/database";
 import {
-  loadRecentPastActivities,
+  loadPastActivities,
   loadUpcomingActivities,
 } from "~/lib/activities.server";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 // Activities that already started still show under "Past activities" on
-// My activities for 30 days.
+// My activities.
 describe("Past activities", () => {
   const users: TestUser[] = [];
 
@@ -51,20 +51,24 @@ describe("Past activities", () => {
     await moveStartTime(activity.id, 2 * 60 * 60 * 1000);
 
     for (const user of [host, member]) {
-      const past = await loadRecentPastActivities(userDb(user));
+      const past = await loadPastActivities(userDb(user));
       const upcoming = await loadUpcomingActivities(userDb(user));
       expect(past.map((a) => a.id)).toContain(activity.id);
       expect(upcoming.map((a) => a.id)).not.toContain(activity.id);
     }
   });
 
-  it("leaves out activities older than 30 days", async () => {
+  it("keeps old activities too, newest first", async () => {
     const host = await newUser();
-    const activity = await createActivity(host);
-    await moveStartTime(activity.id, 31 * DAY);
+    const older = await createActivity(host);
+    const newer = await createActivity(host);
+    await moveStartTime(older.id, 90 * DAY);
+    await moveStartTime(newer.id, DAY);
 
-    const past = await loadRecentPastActivities(userDb(host));
-    expect(past.map((a) => a.id)).not.toContain(activity.id);
+    const ids = (await loadPastActivities(userDb(host))).map((a) => a.id);
+    expect(ids).toContain(older.id);
+    expect(ids).toContain(newer.id);
+    expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
   });
 
   it("leaves out cancelled activities", async () => {
@@ -76,7 +80,7 @@ describe("Past activities", () => {
       .update({ status: "cancelled" })
       .eq("id", activity.id);
 
-    const past = await loadRecentPastActivities(userDb(host));
+    const past = await loadPastActivities(userDb(host));
     expect(past.map((a) => a.id)).not.toContain(activity.id);
   });
 });
