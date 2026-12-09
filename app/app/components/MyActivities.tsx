@@ -1,37 +1,27 @@
 import { Box, Typography } from "@mui/material";
 import type { User } from "@supabase/supabase-js";
 import ActivityCard from "~/components/ActivityCard";
+import ActivityGrid from "~/components/ActivityGrid";
 import type { ActivityAndMembers } from "~/lib/schema";
 
-// Same grid as Discover: each card is at least 280px wide; as many
-// columns as fit (up to three on a laptop).
-function CardGrid({
+function Cards({
   user,
   activities,
-  past = false,
 }: {
   user: User;
   activities: ActivityAndMembers[];
-  past?: boolean;
 }) {
   return (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-        gap: 4,
-      }}
-    >
+    <ActivityGrid>
       {activities.map((activity) => (
         <ActivityCard
           key={activity.id}
           activity={activity}
           joined={true}
           hosting={activity.host_id === user.id}
-          past={past}
         />
       ))}
-    </Box>
+    </ActivityGrid>
   );
 }
 
@@ -55,21 +45,21 @@ export function MyActivities({
   return (
     <Box className="w-full max-w-6xl p-4">
       {activities.length > 0 ? (
-        <CardGrid user={user} activities={activities} />
+        <Cards user={user} activities={activities} />
       ) : (
         <Typography color="text.secondary" sx={{ textAlign: "center", p: 2 }}>
           No upcoming activities.
         </Typography>
       )}
 
-      {/* Activities that already started stay here for 30 days, so people can
-          still check the details or where the group ended up eating. */}
+      {/* Activities that already started stay here, so people can still
+          check the details or where the group ended up eating. */}
       {pastActivities.length > 0 && (
         <>
           <Typography variant="h6" component="h2" sx={{ mt: 6, mb: 2 }}>
             Past activities
           </Typography>
-          <CardGrid user={user} activities={pastActivities} past />
+          <Cards user={user} activities={pastActivities} />
         </>
       )}
     </Box>

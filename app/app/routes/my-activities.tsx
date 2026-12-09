@@ -6,7 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import type { ActivityAndMembers } from "~/lib/schema";
 import {
   isMine,
-  loadRecentPastActivities,
+  loadPastActivities,
   loadUpcomingActivities,
 } from "~/lib/activities.server";
 
@@ -14,10 +14,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { user, supabase, responseHeaders } = await requireFullProfile(request);
 
   // My Activities shows activities the user is hosting or has joined:
-  // upcoming ones, and ones that already started in the last 30 days.
+  // upcoming ones, and ones that already started.
   const [upcoming, past] = await Promise.all([
     loadUpcomingActivities(supabase),
-    loadRecentPastActivities(supabase),
+    loadPastActivities(supabase),
   ]);
   const activities = upcoming.filter((activity) => isMine(activity, user.id));
   const pastActivities = past.filter((activity) => isMine(activity, user.id));

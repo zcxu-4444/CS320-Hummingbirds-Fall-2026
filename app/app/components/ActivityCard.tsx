@@ -48,7 +48,6 @@ export default function ActivityCard({
   hosting = false,
   actions,
   showDetails = true,
-  past = false,
 }: {
   // Members are optional: Discover and My activities load them, but the
   // create-activity page doesn't (there we only show the capacity).
@@ -59,8 +58,6 @@ export default function ActivityCard({
   // Whether clicking the card opens the details popup. Create-activity turns
   // this off, since hosts already see everything through Edit.
   showDetails?: boolean;
-  // The activity already started: show it read-only (no join, leave or voting).
-  past?: boolean;
 }) {
   const revalidator = useRevalidator();
   const [busy, setBusy] = useState(false);
@@ -73,6 +70,8 @@ export default function ActivityCard({
   const spotsLeft =
     memberCount === undefined ? undefined : activity.capacity - memberCount;
   const isFull = spotsLeft !== undefined && spotsLeft <= 0;
+  // Once it has started, the card is read-only (no join, leave or voting).
+  const past = new Date(activity.start_time).getTime() <= Date.now();
 
   // Joins or leaves the activity, then reloads the page data so the lists update.
   async function toggleJoined() {
