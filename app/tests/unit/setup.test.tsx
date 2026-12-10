@@ -14,7 +14,7 @@ describe("Frontend testing setup", () => {
     render(<button>Join Activity</button>);
 
     expect(
-      screen.getByRole("button", { name: "Join Activity" })
+      screen.getByRole("button", { name: "Join Activity" }),
     ).toBeInTheDocument();
   });
 
@@ -22,13 +22,9 @@ describe("Frontend testing setup", () => {
     const handleClick = vi.fn();
     const user = userEvent.setup();
 
-    render(
-      <button onClick={handleClick}>Join Activity</button>
-    );
+    render(<button onClick={handleClick}>Join Activity</button>);
 
-    await user.click(
-      screen.getByRole("button", { name: "Join Activity" })
-    );
+    await user.click(screen.getByRole("button", { name: "Join Activity" }));
 
     expect(handleClick).toHaveBeenCalledTimes(1);
   });

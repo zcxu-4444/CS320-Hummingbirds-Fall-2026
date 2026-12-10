@@ -1,11 +1,4 @@
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -14,9 +7,7 @@ import {
   isMine,
 } from "../../../app/lib/activities.server";
 
-import {
-  ActivityAndMembers,
-} from "../../../app/lib/schema";
+import { ActivityAndMembers } from "../../../app/lib/schema";
 
 const ACTIVITY_ID = "00000000-0000-4000-8000-000000000001";
 const HOST_ID = "00000000-0000-4000-8000-000000000002";
@@ -26,9 +17,7 @@ const OTHER_USER_ID = "00000000-0000-4000-8000-000000000004";
 const NOW = "2026-12-08T12:00:00.000Z";
 const START_TIME = "2026-12-09T12:00:00.000Z";
 
-function makeActivity(
-  overrides: Record<string, unknown> = {},
-) {
+function makeActivity(overrides: Record<string, unknown> = {}) {
   return {
     id: ACTIVITY_ID,
     host_id: HOST_ID,
@@ -53,10 +42,7 @@ function makeActivity(
   };
 }
 
-function mockSupabase(
-  data: unknown,
-  error: unknown = null,
-) {
+function mockSupabase(data: unknown, error: unknown = null) {
   const order = vi.fn().mockResolvedValue({
     data,
     error,
@@ -125,10 +111,7 @@ describe("loadUpcomingActivities", () => {
 
     await loadUpcomingActivities(mock.client);
 
-    expect(mock.eq).toHaveBeenCalledWith(
-      "status",
-      "open",
-    );
+    expect(mock.eq).toHaveBeenCalledWith("status", "open");
   });
 
   it("requests only upcoming activities", async () => {
@@ -136,10 +119,7 @@ describe("loadUpcomingActivities", () => {
 
     await loadUpcomingActivities(mock.client);
 
-    expect(mock.gte).toHaveBeenCalledWith(
-      "start_time",
-      NOW,
-    );
+    expect(mock.gte).toHaveBeenCalledWith("start_time", NOW);
   });
 
   it("requests activities in ascending start time order", async () => {
@@ -147,10 +127,7 @@ describe("loadUpcomingActivities", () => {
 
     await loadUpcomingActivities(mock.client);
 
-    expect(mock.order).toHaveBeenCalledWith(
-      "start_time",
-      { ascending: true },
-    );
+    expect(mock.order).toHaveBeenCalledWith("start_time", { ascending: true });
   });
 
   it("returns parsed activity and membership data", async () => {
@@ -159,21 +136,13 @@ describe("loadUpcomingActivities", () => {
 
     const result = await loadUpcomingActivities(mock.client);
 
-    expect(result).toEqual([
-      ActivityAndMembers.parse(activity),
-    ]);
+    expect(result).toEqual([ActivityAndMembers.parse(activity)]);
 
-    expect(result[0].start_time).toEqual(
-      new Date(START_TIME),
-    );
+    expect(result[0].start_time).toEqual(new Date(START_TIME));
 
-    expect(result[0].created_at).toEqual(
-      new Date(NOW),
-    );
+    expect(result[0].created_at).toEqual(new Date(NOW));
 
-    expect(
-      result[0].activity_members[0].joined_at,
-    ).toEqual(new Date(NOW));
+    expect(result[0].activity_members[0].joined_at).toEqual(new Date(NOW));
   });
 
   it("preserves custom activity categories", async () => {
@@ -202,9 +171,7 @@ describe("loadUpcomingActivities", () => {
     const error = { message: "Database unavailable" };
     const mock = mockSupabase(null, error);
 
-    const consoleSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const result = await loadUpcomingActivities(mock.client);
 
@@ -217,13 +184,9 @@ describe("loadUpcomingActivities", () => {
   });
 
   it("rejects malformed activity data", async () => {
-    const mock = mockSupabase([
-      makeActivity({ capacity: -1 }),
-    ]);
+    const mock = mockSupabase([makeActivity({ capacity: -1 })]);
 
-    await expect(
-      loadUpcomingActivities(mock.client),
-    ).rejects.toThrow();
+    await expect(loadUpcomingActivities(mock.client)).rejects.toThrow();
   });
 
   it("rejects malformed membership data", async () => {
@@ -239,9 +202,7 @@ describe("loadUpcomingActivities", () => {
       }),
     ]);
 
-    await expect(
-      loadUpcomingActivities(mock.client),
-    ).rejects.toThrow();
+    await expect(loadUpcomingActivities(mock.client)).rejects.toThrow();
   });
 });
 
@@ -255,17 +216,13 @@ describe("isMine", () => {
   });
 
   it("returns true when the user is a member", () => {
-    const activity = ActivityAndMembers.parse(
-      makeActivity(),
-    );
+    const activity = ActivityAndMembers.parse(makeActivity());
 
     expect(isMine(activity, MEMBER_ID)).toBe(true);
   });
 
   it("returns false when the user is neither host nor member", () => {
-    const activity = ActivityAndMembers.parse(
-      makeActivity(),
-    );
+    const activity = ActivityAndMembers.parse(makeActivity());
 
     expect(isMine(activity, OTHER_USER_ID)).toBe(false);
   });
