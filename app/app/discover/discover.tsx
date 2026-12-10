@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Box,
   InputAdornment,
   Stack,
   SvgIcon,
@@ -8,6 +7,7 @@ import {
   Typography,
 } from "@mui/material";
 import ActivityCard from "~/components/ActivityCard";
+import ActivityGrid from "~/components/ActivityGrid";
 import {
   activityCategoryText,
   type ActivityAndMembers,
@@ -69,18 +69,11 @@ export function Discover({ activities }: { activities: ActivityAndMembers[] }) {
         }}
       />
 
-      {/* Grid: each card is at least 280px wide; as many columns as fit. */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
-          gap: 4,
-        }}
-      >
+      <ActivityGrid>
         {filtered.map((activity) => (
           <ActivityCard key={activity.id} activity={activity} joined={false} />
         ))}
-      </Box>
+      </ActivityGrid>
 
       {filtered.length === 0 && (
         <Typography color="text.secondary" sx={{ textAlign: "center" }}>

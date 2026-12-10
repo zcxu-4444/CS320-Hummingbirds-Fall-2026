@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { Button, CircularProgress, Stack, Typography } from "@mui/material";
+import {
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Stack,
+  Typography,
+} from "@mui/material";
 import FoodPollDialog from "~/components/FoodPollDialog";
 import FoodRouletteDialog from "~/components/FoodRouletteDialog";
 import { FoodPoll as FoodPollSchema } from "~/lib/schema";
@@ -28,12 +38,15 @@ async function loadPoll(activityId: string): Promise<FoodPollData | null> {
 
 // The food poll for one food activity: members vote on restaurants,
 // and the host spins the roulette to pick the winner.
+// readOnly (used for past activities) only shows the picked restaurant, if any.
 export default function FoodPoll({
   activityId,
   isHost,
+  readOnly = false,
 }: {
   activityId: string;
   isHost: boolean;
+  readOnly?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,6 +55,9 @@ export default function FoodPoll({
   const [error, setError] = useState("");
   const [pollOpen, setPollOpen] = useState(false);
   const [rouletteOpen, setRouletteOpen] = useState(false);
+  // "Are you sure?" popup before the host picks the winner, since that
+  // closes the poll for everyone and can't be undone.
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // Check the poll as soon as the card shows up, so a card whose restaurant
   // is already picked just shows the restaurant instead of a "Food poll" button.
@@ -150,6 +166,16 @@ export default function FoodPoll({
       : poll.options.map((option) => option.restaurant.name)
     : [];
 
+  // Past activities: nothing to vote on anymore. Show the picked restaurant
+  // (the effect above loads it) and nothing otherwise.
+  if (readOnly) {
+    return poll?.is_resolved ? (
+      <Typography sx={{ fontWeight: 700, mt: 1 }}>
+        📍 {poll.winner?.name ?? "Restaurant picked"}
+      </Typography>
+    ) : null;
+  }
+
   if (!loaded) {
     return (
       <Stack spacing={1} sx={{ mt: 1 }}>
@@ -183,7 +209,7 @@ export default function FoodPoll({
             {isHost ? "Edit / vote" : "Vote"}
           </Button>
           {isHost && poll.options.length > 0 && (
-            <Button variant="outlined" onClick={pickWinner}>
+            <Button variant="outlined" onClick={() => setConfirmOpen(true)}>
               Pick the winner
             </Button>
           )}
@@ -191,6 +217,28 @@ export default function FoodPoll({
       )}
 
       {error && <Typography color="error">{error}</Typography>}
+
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+        <DialogTitle>Pick the winner now?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            This closes the food poll for everyone, so nobody can vote or add
+            restaurants anymore. You can't undo it.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmOpen(false)}>Not yet</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              setConfirmOpen(false);
+              void pickWinner();
+            }}
+          >
+            Pick the winner
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {poll && (
         <>

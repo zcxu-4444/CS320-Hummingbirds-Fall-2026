@@ -70,6 +70,8 @@ export default function ActivityCard({
   const spotsLeft =
     memberCount === undefined ? undefined : activity.capacity - memberCount;
   const isFull = spotsLeft !== undefined && spotsLeft <= 0;
+  // Once it has started, the card is read-only (no join, leave or voting).
+  const past = new Date(activity.start_time).getTime() <= Date.now();
 
   // Joins or leaves the activity, then reloads the page data so the lists update.
   async function toggleJoined() {
@@ -94,7 +96,11 @@ export default function ActivityCard({
 
   // Join/Leave/Hosting button, shared by the card and the popup.
   // A full activity can't be joined, but members can still leave it.
-  const joinButton = hosting ? (
+  const joinButton = past ? (
+    <Button variant="outlined" disabled>
+      {hosting ? "You hosted" : "Ended"}
+    </Button>
+  ) : hosting ? (
     <Button variant="outlined" disabled>
       Hosting
     </Button>
@@ -168,11 +174,10 @@ export default function ActivityCard({
             <Typography variant="h5" component="div">
               {activity.title}
             </Typography>
-            <Chip
-              size="small"
-              label={activityCategoryText(activity)}
-              sx={{ mt: 0.5, mb: 0.5 }}
-            />
+            <Stack direction="row" spacing={1} sx={{ mt: 0.5, mb: 0.5 }}>
+              <Chip size="small" label={activityCategoryText(activity)} />
+              {past && <Chip size="small" variant="outlined" label="Past" />}
+            </Stack>
             {/* One-line summary: time and spots. */}
             <Typography
               variant="body2"
@@ -205,7 +210,11 @@ export default function ActivityCard({
               Clicks inside the poll shouldn't open the details popup. */}
           {activity.category === "food" && (joined || hosting) && (
             <Box onClick={(e) => e.stopPropagation()}>
-              <FoodPoll activityId={activity.id} isHost={hosting} />
+              <FoodPoll
+                activityId={activity.id}
+                isHost={hosting}
+                readOnly={past}
+              />
             </Box>
           )}
         </CardContent>
