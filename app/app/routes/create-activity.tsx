@@ -125,6 +125,9 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [pageNotice, setPageNotice] = useState<string | null>(null);
 
+  const editingActivity = activities.find(
+    (activity) => activity.id === editingId,
+  )
   // Cancels the activity in the database (the team's "soft delete"),
   // then removes its card from the page.
   async function removeActivity(activity: Activity) {
@@ -176,6 +179,35 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
     setImageFile(null);
     setEditingId(null);
     setSaveError(null);
+  }
+
+  async function removeActivityImage(activityId: string) {
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      const response = await fetch(`/api/activities/${activityId}/image`, {
+        method: "DELETE",
+      });
+      const json = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setSaveError(json?.error?.message || "Couldn't remove the activity image");
+        return;
+      }
+
+      setActivities((current) =>
+        current.map((activity) =>
+          activity.id === activityId
+            ? {...activity, image_url: null }
+            : activity,
+        ),
+      );
+    } catch {
+    setSaveError("Couldn't reach the server, try again");
+    } finally {
+      setSaving(false);
+    }
   }
 
   // Sends the form to the server: POST to create, PATCH to edit.
@@ -254,7 +286,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           } else {
             savedActivity = Activity.parse({
               ...savedActivity,
-              image_url: imageJson.activity.image_url,
+              image_url: imageJson.imageUrl,
             });
           }
 
@@ -266,14 +298,12 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
       if (editingId) {
         // Replace the edited card with the server's updated version.
         setActivities((current) =>
-          current.map((item) =>
-            item.id === editingId
-              ? Activity.parse({ ...item, ...json.activity })
-              : item,
+          current.map((activity) =>
+            activity.id === editingId ? savedActivity : activity,
           ),
         );
       } else {
-        setActivities((current) => [...current, Activity.parse(json.activity)]);
+          setActivities((current) => [...current, savedActivity]);
       }
       closeDialog();
       if (imageUploadIssue) {
@@ -487,6 +517,30 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
               <Typography variant="caption" color="text.secondary">
                 JPEG, PNG, or WebP; maximum 5 MB.
               </Typography>
+              {editingActivity?.image_url && !imageFile && (
+                <Stack spacing={1}>
+                  <Box
+                    component="img"
+                    src={editingActivity.image_url}
+                    alt={`${editingActivity.title} activity`}
+                    sx={{
+                      width: "100%",
+                      maxHeight: 180,
+                      objectFit: "cover",
+                      borderRadius: 1,
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    color="error"
+                    variant="outlined"
+                    disabled={saving}
+                    onClick={() => removeActivityImage(editingActivity.id)}
+                  >
+                    Remove image
+                  </Button>
+                </Stack>
+              )}
               <TextField
                 label="Date and time"
                 type="datetime-local"
