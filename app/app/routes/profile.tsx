@@ -22,7 +22,8 @@ import {
   type NewProfile,
 } from "~/lib/schema";
 import type { User } from "@supabase/supabase-js";
-import { Edit, Logout } from "@mui/icons-material";
+import Edit from "@mui/icons-material/Edit";
+import Logout from "@mui/icons-material/Logout";
 
 function profileToForm(profile: Profile): NewProfile {
   return {

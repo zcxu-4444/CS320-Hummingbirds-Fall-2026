@@ -13,6 +13,7 @@ const ACTIVITY_COLUMNS = `
       start_time,
       capacity,
       is_private,
+      image_url,
       created_at,
       status,
       activity_members(activity_id, user_id, joined_at)

@@ -85,6 +85,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       start_time,
       capacity,
       is_private,
+      image_url,
       created_at,
       status
     `,
@@ -121,7 +122,12 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [pageNotice, setPageNotice] = useState<string | null>(null);
 
+  const editingActivity = activities.find(
+    (activity) => activity.id === editingId,
+  )
   // Cancels the activity in the database (the team's "soft delete"),
   // then removes its card from the page.
   async function removeActivity(activity: Activity) {
@@ -152,22 +158,56 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   function openNewDialog() {
     setEditingId(null);
     setForm(emptyForm);
+    setImageFile(null);
     setSaveError(null);
+    setPageNotice(null);
     setDialogOpen(true);
   }
 
   function openEditDialog(activity: Activity) {
     setEditingId(activity.id);
     setForm(activityToForm(activity));
+    setImageFile(null);
     setSaveError(null);
+    setPageNotice(null);
     setDialogOpen(true);
   }
 
   function closeDialog() {
     setDialogOpen(false);
     setForm(emptyForm);
+    setImageFile(null);
     setEditingId(null);
     setSaveError(null);
+  }
+
+  async function removeActivityImage(activityId: string) {
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      const response = await fetch(`/api/activities/${activityId}/image`, {
+        method: "DELETE",
+      });
+      const json = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setSaveError(json?.error?.message || "Couldn't remove the activity image");
+        return;
+      }
+
+      setActivities((current) =>
+        current.map((activity) =>
+          activity.id === activityId
+            ? {...activity, image_url: null }
+            : activity,
+        ),
+      );
+    } catch {
+    setSaveError("Couldn't reach the server, try again");
+    } finally {
+      setSaving(false);
+    }
   }
 
   // Sends the form to the server: POST to create, PATCH to edit.
@@ -175,6 +215,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
     event.preventDefault();
     setSaving(true);
     setSaveError(null);
+    setPageNotice(null);
 
     const fields = {
       title: form.title.trim(),
@@ -213,19 +254,63 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
         return;
       }
 
+      const existingActivity = editingId
+        ? activities.find((activity) => activity.id === editingId)
+        : undefined;
+
+      let savedActivity = Activity.parse({
+        ...(existingActivity ?? {}),
+        ...json.activity,
+      });
+
+      let imageUploadIssue: string | null = null;
+
+      if (imageFile) {
+        try {
+          const imageForm = new FormData();
+          imageForm.append("image", imageFile);
+
+          const imageResponse = await fetch(
+            `/api/activities/${savedActivity.id}/image`,
+            {
+              method: "POST",
+              body: imageForm,
+            },
+          );
+
+          const imageJson = await imageResponse.json().catch(() => null);
+
+          if (!imageResponse.ok) {
+            imageUploadIssue =
+              imageJson?.error?.message || "Couldn't upload the image";
+          } else {
+            savedActivity = Activity.parse({
+              ...savedActivity,
+              image_url: imageJson.imageUrl,
+            });
+          }
+
+        } catch {
+          imageUploadIssue = "Couldn't reach the server to upload the image";
+        }
+      }
+
       if (editingId) {
         // Replace the edited card with the server's updated version.
         setActivities((current) =>
-          current.map((item) =>
-            item.id === editingId
-              ? Activity.parse({ ...item, ...json.activity })
-              : item,
+          current.map((activity) =>
+            activity.id === editingId ? savedActivity : activity,
           ),
         );
       } else {
-        setActivities((current) => [...current, Activity.parse(json.activity)]);
+          setActivities((current) => [...current, savedActivity]);
       }
       closeDialog();
+      if (imageUploadIssue) {
+        setPageNotice(
+          `Activity saved, but there was an issue with the image: ${imageUploadIssue}`,
+        );
+      }
     } catch {
       setSaveError("Couldn't reach the server, try again");
     } finally {
@@ -261,6 +346,15 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           sx={{ mb: 2 }}
         >
           {removeError}
+        </Alert>
+      )}
+      {pageNotice && (
+        <Alert
+          severity="warning"
+          onClose={() => setPageNotice(null)}
+          sx={{ mb: 2 }}
+        >
+          {pageNotice}
         </Alert>
       )}
 
@@ -400,6 +494,53 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 required
                 fullWidth
               />
+              <Button component="label" variant="outlined" disabled={saving}>
+                {imageFile ? imageFile.name : "Choose activity image (optional)"}
+                <input
+                  hidden
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0] ?? null;
+
+                    if (file && file.size > 5 * 1024 * 1024) {
+                      setSaveError("Image must be smaller than 5 MB");
+                      setImageFile(null);
+                      return;
+                    }
+
+                    setSaveError(null);
+                    setImageFile(file);
+                  }}
+                />
+              </Button>
+              <Typography variant="caption" color="text.secondary">
+                JPEG, PNG, or WebP; maximum 5 MB.
+              </Typography>
+              {editingActivity?.image_url && !imageFile && (
+                <Stack spacing={1}>
+                  <Box
+                    component="img"
+                    src={editingActivity.image_url}
+                    alt={`${editingActivity.title} activity`}
+                    sx={{
+                      width: "100%",
+                      maxHeight: 180,
+                      objectFit: "cover",
+                      borderRadius: 1,
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    color="error"
+                    variant="outlined"
+                    disabled={saving}
+                    onClick={() => removeActivityImage(editingActivity.id)}
+                  >
+                    Remove image
+                  </Button>
+                </Stack>
+              )}
               <TextField
                 label="Date and time"
                 type="datetime-local"
