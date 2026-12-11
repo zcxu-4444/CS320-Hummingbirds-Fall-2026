@@ -123,6 +123,13 @@ export default function ActivityCard({
         ? "Full"
         : `${memberCount}/${activity.capacity} spots filled`;
 
+  // Members for the "Who's going" list: host first, then in the order they joined.
+  const members = [...(activity.activity_members ?? [])].sort((a, b) => {
+    if (a.user_id === activity.host_id) return -1;
+    if (b.user_id === activity.host_id) return 1;
+    return new Date(a.joined_at).getTime() - new Date(b.joined_at).getTime();
+  });
+
   function openDetails() {
     if (showDetails) setDetailsOpen(true);
   }
@@ -272,6 +279,33 @@ export default function ActivityCard({
                     ? `Full (${memberCount} of ${activity.capacity} taken)`
                     : `${memberCount} of ${activity.capacity} taken · ${spotsLeft} left`}
               </Typography>
+              {/* Who's going: names of everyone who joined, host first. */}
+              {members.length > 0 && (
+                <Box>
+                  <Typography sx={{ fontWeight: 700, mb: 0.5 }}>
+                    Who's going ({members.length})
+                  </Typography>
+                  <Box
+                    component="ul"
+                    // Long lists scroll inside the popup instead of stretching it.
+                    sx={{ m: 0, pl: 3, maxHeight: 200, overflowY: "auto" }}
+                  >
+                    {members.map((member) => (
+                      <li key={member.user_id}>
+                        <Typography component="span">
+                          {member.profiles?.full_name.trim() || "Unnamed"}
+                        </Typography>
+                        {member.user_id === activity.host_id && (
+                          <Typography component="span" color="text.secondary">
+                            {" "}
+                            (Host)
+                          </Typography>
+                        )}
+                      </li>
+                    ))}
+                  </Box>
+                </Box>
+              )}
               {error && (
                 <Typography variant="body2" color="error">
                   {error}

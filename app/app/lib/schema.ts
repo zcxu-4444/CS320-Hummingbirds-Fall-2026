@@ -226,6 +226,9 @@ export const ActivityMember = z.object({
   activity_id: z.uuid(),
   user_id: z.uuid(),
   joined_at: z.coerce.date(),
+  // The member's name from their profile, for the "Who's going" list.
+  // Optional: null if the member has no profile row.
+  profiles: z.object({ full_name: z.string() }).nullish(),
 });
 export type ActivityMember = z.infer<typeof ActivityMember>;
 export const ActivityAndMembers = Activity.extend({
