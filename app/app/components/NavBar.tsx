@@ -13,7 +13,9 @@ import {
 import { Link, useLocation } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import { currentUser } from "~/logic";
-import { Add, List, Search } from "@mui/icons-material";
+import Add from "@mui/icons-material/Add";
+import List from "@mui/icons-material/List";
+import Search from "@mui/icons-material/Search";
 
 export function NavBar({ isMobile }: { isMobile: boolean }) {
   const user = currentUser();

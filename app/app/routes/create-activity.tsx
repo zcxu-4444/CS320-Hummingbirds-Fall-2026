@@ -85,6 +85,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       start_time,
       capacity,
       is_private,
+      image_url,
       created_at,
       status
     `,
@@ -121,6 +122,8 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [pageNotice, setPageNotice] = useState<string | null>(null);
 
   // Cancels the activity in the database (the team's "soft delete"),
   // then removes its card from the page.
@@ -152,20 +155,25 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
   function openNewDialog() {
     setEditingId(null);
     setForm(emptyForm);
+    setImageFile(null);
     setSaveError(null);
+    setPageNotice(null);
     setDialogOpen(true);
   }
 
   function openEditDialog(activity: Activity) {
     setEditingId(activity.id);
     setForm(activityToForm(activity));
+    setImageFile(null);
     setSaveError(null);
+    setPageNotice(null);
     setDialogOpen(true);
   }
 
   function closeDialog() {
     setDialogOpen(false);
     setForm(emptyForm);
+    setImageFile(null);
     setEditingId(null);
     setSaveError(null);
   }
@@ -175,6 +183,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
     event.preventDefault();
     setSaving(true);
     setSaveError(null);
+    setPageNotice(null);
 
     const fields = {
       title: form.title.trim(),
@@ -213,6 +222,47 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
         return;
       }
 
+      const existingActivity = editingId
+        ? activities.find((activity) => activity.id === editingId)
+        : undefined;
+
+      let savedActivity = Activity.parse({
+        ...(existingActivity ?? {}),
+        ...json.activity,
+      });
+
+      let imageUploadIssue: string | null = null;
+
+      if (imageFile) {
+        try {
+          const imageForm = new FormData();
+          imageForm.append("image", imageFile);
+
+          const imageResponse = await fetch(
+            `/api/activities/${savedActivity.id}/image`,
+            {
+              method: "POST",
+              body: imageForm,
+            },
+          );
+
+          const imageJson = await imageResponse.json().catch(() => null);
+
+          if (!imageResponse.ok) {
+            imageUploadIssue =
+              imageJson?.error?.message || "Couldn't upload the image";
+          } else {
+            savedActivity = Activity.parse({
+              ...savedActivity,
+              image_url: imageJson.activity.image_url,
+            });
+          }
+
+        } catch {
+          imageUploadIssue = "Couldn't reach the server to upload the image";
+        }
+      }
+
       if (editingId) {
         // Replace the edited card with the server's updated version.
         setActivities((current) =>
@@ -226,6 +276,11 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
         setActivities((current) => [...current, Activity.parse(json.activity)]);
       }
       closeDialog();
+      if (imageUploadIssue) {
+        setPageNotice(
+          `Activity saved, but there was an issue with the image: ${imageUploadIssue}`,
+        );
+      }
     } catch {
       setSaveError("Couldn't reach the server, try again");
     } finally {
@@ -261,6 +316,15 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           sx={{ mb: 2 }}
         >
           {removeError}
+        </Alert>
+      )}
+      {pageNotice && (
+        <Alert
+          severity="warning"
+          onClose={() => setPageNotice(null)}
+          sx={{ mb: 2 }}
+        >
+          {pageNotice}
         </Alert>
       )}
 
@@ -400,6 +464,29 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 required
                 fullWidth
               />
+              <Button component="label" variant="outlined" disabled={saving}>
+                {imageFile ? imageFile.name : "Choose activity image (optional)"}
+                <input
+                  hidden
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0] ?? null;
+
+                    if (file && file.size > 5 * 1024 * 1024) {
+                      setSaveError("Image must be smaller than 5 MB");
+                      setImageFile(null);
+                      return;
+                    }
+
+                    setSaveError(null);
+                    setImageFile(file);
+                  }}
+                />
+              </Button>
+              <Typography variant="caption" color="text.secondary">
+                JPEG, PNG, or WebP; maximum 5 MB.
+              </Typography>
               <TextField
                 label="Date and time"
                 type="datetime-local"
