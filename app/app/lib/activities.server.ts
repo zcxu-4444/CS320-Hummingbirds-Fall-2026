@@ -15,7 +15,7 @@ const ACTIVITY_COLUMNS = `
       is_private,
       created_at,
       status,
-      activity_members(activity_id, user_id, joined_at)
+      activity_members(activity_id, user_id, joined_at, profiles(full_name))
     `;
 
 // Loads every upcoming open activity along with its members, soonest first.
