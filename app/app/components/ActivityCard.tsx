@@ -144,7 +144,7 @@ export default function ActivityCard({
             transform: "translateY(-2px)",
           },
         })}
-        ></Card>
+        >
         {activity.image_url && (
         <CardMedia
           component="img"
@@ -223,7 +223,7 @@ export default function ActivityCard({
           <span style={{ flex: 1 }}></span>
           {actions ?? joinButton}
         </CardActions>
-
+      </Card>
 
       {/* Details popup (only on pages where showDetails is on). */}
       {showDetails && (
