@@ -14,6 +14,7 @@ export default [
   route("api/restaurants", "routes/api.restaurants.ts"),
   route("api/activities/:id/poll", "routes/api.activities.$id.poll.ts"),
   route("api/polls/:pollId/options", "routes/api.polls.$pollId.options.ts"),
+  route("api/activities/:id/image", "routes/api.activities.$id.image.ts"),
   route(
     "api/poll-options/:optionId/vote",
     "routes/api.poll-options.$optionId.vote.ts",

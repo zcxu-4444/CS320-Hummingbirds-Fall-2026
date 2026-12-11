@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
+  CardMedia,
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -143,10 +144,23 @@ export default function ActivityCard({
             transform: "translateY(-2px)",
           },
         })}
-      >
+        ></Card>
+        {activity.image_url && (
+        <CardMedia
+          component="img"
+          image={activity.image_url}
+          alt={`${activity.title} activity`}
+          loading = "lazy"
+          sx={{ 
+            aspectRatio: "16/9",
+            objectFit: "cover" 
+          }}
+        />
+      )}
+      
         {/* flexGrow fills any spare height, so the buttons line up at the
             bottom across cards of different heights in the same grid row. */}
-        <CardContent sx={{ flexGrow: 1 }}>
+        <CardContent sx = {{ flexGrow: 1}}>
           {/* Keyboard users can Tab here and press Enter/Space to open the details. */}
           <Box
             {...(showDetails && {
@@ -209,7 +223,7 @@ export default function ActivityCard({
           <span style={{ flex: 1 }}></span>
           {actions ?? joinButton}
         </CardActions>
-      </Card>
+
 
       {/* Details popup (only on pages where showDetails is on). */}
       {showDetails && (
