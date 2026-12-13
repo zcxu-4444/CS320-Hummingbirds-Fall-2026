@@ -139,6 +139,7 @@ export const Activity = z.object({
   ),
   is_private: z.boolean(),
   join_code: z.string().nullish(),
+  image_url: z.url().nullable().default(null),
   created_at: z.coerce.date(),
   status: ActivityStatus,
 });

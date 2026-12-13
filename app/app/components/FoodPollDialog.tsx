@@ -9,7 +9,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Add, Close } from "@mui/icons-material";
+import Close from "@mui/icons-material/Close";
 
 import type {
   PollOption,
