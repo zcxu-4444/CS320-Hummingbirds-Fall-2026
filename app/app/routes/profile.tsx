@@ -59,7 +59,7 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <Box sx={{ width: "100%", maxWidth: 720, px: 3, py: 5 }}>
-        <Typography variant="h4" component="h1" gutterBottom>
+        <Typography variant="h4" component="h1" gutterBottom sx={{ fontWeight: 700 }}>
           Profile
         </Typography>
         <Typography color="text.secondary">
@@ -119,7 +119,7 @@ export default function ProfilePage() {
     <Box>
       <Stack spacing={4}>
         <Stack spacing={2}>
-          <Typography variant="h4" component="h1" gutterBottom>
+          <Typography variant="h4" component="h1" gutterBottom sx={{ fontWeight: 700 }}>
             Your profile
           </Typography>
           <Typography color="text.secondary">

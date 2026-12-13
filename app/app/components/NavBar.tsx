@@ -21,11 +21,20 @@ export function NavBar({ isMobile }: { isMobile: boolean }) {
 
   return user && isMobile ? (
     <>
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <span style={{ flex: 1 }}></span>
-        <LogoLink />
-        <span style={{ flex: 1 }}></span>
-      </div>
+      <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        pt: 2,
+        pb: 2,
+        borderBottom: "1px solid",
+        borderColor: "divider",
+      }}
+    >
+      <span style={{ flex: 1 }}></span>
+      <LogoLink />
+      <span style={{ flex: 1 }}></span>
+    </Box>
       <Paper
         sx={{
           position: "fixed",
@@ -75,12 +84,13 @@ export function NavBar({ isMobile }: { isMobile: boolean }) {
       sx={{
         backgroundColor: "transparent",
         color: "primary.main",
-        border: "none",
+        borderBottom: "1px solid",
+        borderColor: "divider",
         boxShadow: "none",
       }}
     >
       {/* Signed out (sign-in page): push the logo a bit further down from the top. */}
-      <Toolbar sx={{ mt: user ? 0 : 4 }}>
+      <Toolbar sx={{ mt: user ? 0 : 4, pt: 2, pb: 2 }}>
         <span style={{ flex: 1 }}></span>
         <LogoLink />
         <Box

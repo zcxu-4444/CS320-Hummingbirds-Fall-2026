@@ -246,7 +246,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
           alignItems: { xs: "flex-start", sm: "center" },
         }}
       >
-        <Typography variant="h4" component="h1">
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
           Create activities
         </Typography>
         <Typography color="text.secondary">
