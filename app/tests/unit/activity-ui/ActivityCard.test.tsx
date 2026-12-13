@@ -99,16 +99,19 @@ describe("ActivityCard", () => {
           activity_id: activity.id,
           user_id: "33333333-3333-4333-8333-333333333333",
           joined_at: new Date(),
+          profile: { full_name: "Test Member" },
         },
         {
           activity_id: activity.id,
           user_id: "44444444-4444-4444-8444-444444444444",
           joined_at: new Date(),
+          profile: { full_name: "Test Member" },
         },
         {
           activity_id: activity.id,
           user_id: "55555555-5555-4555-8555-555555555555",
           joined_at: new Date(),
+          profile: { full_name: "Test Member" },
         },
       ],
     };

@@ -215,7 +215,7 @@ describe("Food poll integration", () => {
       expect(asHost.body.poll.options[0].voted_by_me).toBe(false);
     });
 
-    it("lets a member vote for more than one restaurant", async () => {
+    it("moves a member's vote when they vote for another restaurant", async () => {
       const { host, members, activity, pollId } = await foodActivityWithPoll(1);
       const optionIds = await addOptions(pollId, host, [
         await newRestaurant(),
@@ -223,10 +223,16 @@ describe("Food poll integration", () => {
       ]);
 
       expect((await vote(optionIds[0], members[0])).status).toBe(201);
-      expect((await vote(optionIds[1], members[0])).status).toBe(201);
+      const second = await vote(optionIds[1], members[0]);
+      expect(second.status).toBe(201);
+      expect(second.body.moved).toBe(true);
 
       const poll = await getPoll(activity.id, members[0]);
-      expect(poll.body.poll.my_votes).toHaveLength(2);
+      expect(poll.body.poll.my_votes).toEqual([optionIds[1]]);
+      const first = poll.body.poll.options.find(
+        (option: { id: string }) => option.id === optionIds[0],
+      );
+      expect(first.vote_count).toBe(0);
     });
 
     it("rejects voting for the same restaurant twice", async () => {

@@ -126,6 +126,9 @@ export default function FoodPollDialog({
     );
   }
 
+  // Each person gets one vote; voting again moves it to the new restaurant.
+  const hasVoted = options.some((option) => option.voted_by_me);
+
   async function submitVote() {
     if (!selected || busy || isClosed) return;
 
@@ -392,9 +395,11 @@ export default function FoodPollDialog({
           >
             {isClosed
               ? "This poll is closed. Voting is unavailable."
-              : canEdit
-                ? "Pick a restaurant to add it to the poll and vote for it."
-                : "Select a poll option to vote."}
+              : hasVoted
+                ? "You get one vote. Picking another restaurant moves your vote there."
+                : canEdit
+                  ? "Pick a restaurant to add it to the poll and vote for it."
+                  : "Select a poll option to vote. You get one vote."}
           </Typography>
 
           {error && (
@@ -435,7 +440,9 @@ export default function FoodPollDialog({
               ? "Submitting..."
               : isClosed
                 ? "Poll Closed"
-                : "Submit Vote"}
+                : hasVoted
+                  ? "Change Vote"
+                  : "Submit Vote"}
           </Button>
         </Box>
       </Box>

@@ -36,6 +36,7 @@ function makeActivity(overrides: Record<string, unknown> = {}) {
         activity_id: ACTIVITY_ID,
         user_id: MEMBER_ID,
         joined_at: NOW,
+        profile: { full_name: "Test Member" },
       },
     ],
     ...overrides,
@@ -102,7 +103,7 @@ describe("loadUpcomingActivities", () => {
     expect(fields).toContain("status");
 
     expect(fields).toContain(
-      "activity_members(activity_id, user_id, joined_at)",
+      "activity_members(activity_id, user_id, joined_at, profile:profiles(full_name))",
     );
   });
 
@@ -197,6 +198,7 @@ describe("loadUpcomingActivities", () => {
             activity_id: ACTIVITY_ID,
             user_id: "invalid-uuid",
             joined_at: NOW,
+            profile: { full_name: "Test Member" },
           },
         ],
       }),
@@ -243,11 +245,13 @@ describe("isMine", () => {
             activity_id: ACTIVITY_ID,
             user_id: OTHER_USER_ID,
             joined_at: NOW,
+            profile: { full_name: "Test Member" },
           },
           {
             activity_id: ACTIVITY_ID,
             user_id: MEMBER_ID,
             joined_at: NOW,
+            profile: { full_name: "Test Member" },
           },
         ],
       }),

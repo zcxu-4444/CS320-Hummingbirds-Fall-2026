@@ -475,6 +475,24 @@ describe("Database security (row-level security)", () => {
       expect(error).not.toBeNull();
     });
 
+    it("can't have two votes in the same poll", async () => {
+      const { host, activity, pollId, optionId } = await foodPollSetup();
+      const member = await newUser();
+      await joinActivity(activity.id, member);
+      const other = await addOption(pollId, host, (await newRestaurant()).id);
+      expect(other.status).toBe(201);
+      const otherOptionId = other.body.option.id as string;
+
+      await userDb(member)
+        .from("poll_votes")
+        .insert({ option_id: optionId, profile_id: member.id });
+      const { error } = await userDb(member)
+        .from("poll_votes")
+        .insert({ option_id: otherOptionId, profile_id: member.id });
+
+      expect(error).not.toBeNull();
+    });
+
     it("can't delete someone else's vote", async () => {
       const { activity, optionId } = await foodPollSetup();
       const voter = await newUser();
