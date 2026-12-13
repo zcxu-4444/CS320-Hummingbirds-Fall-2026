@@ -56,7 +56,11 @@ export function MyActivities({
           check the details or where the group ended up eating. */}
       {pastActivities.length > 0 && (
         <>
-          <Typography variant="h6" component="h2" sx={{ mt: 6, mb: 2 }}>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{ mt: 6, mb: 2, fontWeight: 700 }}
+          >
             Past activities
           </Typography>
           <Cards user={user} activities={pastActivities} />

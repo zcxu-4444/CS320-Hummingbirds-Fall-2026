@@ -59,7 +59,7 @@ export default function SignupPage() {
     <Box sx={{ width: "100%", maxWidth: 720, px: 3, py: 5 }}>
       <Stack spacing={3}>
         <Box>
-          <Typography variant="h4" component="h1" gutterBottom>
+          <Typography variant="h4" component="h1" gutterBottom sx={{ fontWeight: 700 }}>
             Welcome, {user.email}
           </Typography>
           <Typography color="text.secondary">
