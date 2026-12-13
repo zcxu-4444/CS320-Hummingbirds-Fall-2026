@@ -51,6 +51,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       category,
       custom_category,
       location_name,
+      image_url,
       start_time,
       capacity,
       status,

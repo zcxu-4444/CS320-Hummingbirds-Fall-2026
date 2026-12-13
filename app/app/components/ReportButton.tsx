@@ -7,7 +7,7 @@ import {
   IconButton,
   Typography,
 } from "@mui/material";
-import { Flag } from "@mui/icons-material";
+import Flag from "@mui/icons-material/Flag";
 import type { Uuid } from "~/lib/schema";
 
 export default function ReportButton({ activityId }: { activityId: Uuid }) {
