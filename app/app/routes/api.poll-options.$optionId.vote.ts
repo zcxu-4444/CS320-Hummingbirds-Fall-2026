@@ -7,7 +7,8 @@ function errorResponse(status: number, code: string, message: string) {
 
 // POST   /api/poll-options/:optionId/vote: voteForOption
 // DELETE /api/poll-options/:optionId/vote: unvoteForOption
-// Approval voting: you can vote for several restaurants, but only once per restaurant.
+// Each person gets one vote per poll. Voting for a different restaurant moves
+// your vote there.
 export async function action({ request, params }: Route.ActionArgs) {
   if (request.method !== "POST" && request.method !== "DELETE") {
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Use POST to vote or DELETE to unvote");
@@ -59,7 +60,20 @@ export async function action({ request, params }: Route.ActionArgs) {
     return Response.json({ removed: true });
   }
 
-  // 4b. vote
+  // 4b. vote: first take back your vote for any other restaurant in this poll
+  const { data: moved, error: moveError } = await auth.supabase
+    .from("poll_votes")
+    .delete()
+    .eq("poll_id", poll.id)
+    .eq("profile_id", auth.user.id)
+    .neq("option_id", o.id)
+    .select("id");
+
+  if (moveError) {
+    console.error("voteForOption: removing old vote failed:", moveError);
+    return errorResponse(500, "SERVER_ERROR", "Something went wrong saving your vote");
+  }
+
   const { data: vote, error } = await auth.supabase
     .from("poll_votes")
     .insert({ option_id: o.id, profile_id: auth.user.id })
@@ -67,11 +81,12 @@ export async function action({ request, params }: Route.ActionArgs) {
     .single();
 
   if (error) {
-    if (error.code === "23505") return errorResponse(409, "ALREADY_VOTED", "You already voted for this option");
+    if (error.code === "23505") return errorResponse(409, "ALREADY_VOTED", "You already voted in this poll");
     if (error.code === "42501") return errorResponse(403, "ACCESS_DENIED", "Only members of this activity can vote");
     console.error("voteForOption failed:", error);
     return errorResponse(500, "SERVER_ERROR", "Something went wrong saving your vote");
   }
 
-  return Response.json({ vote }, { status: 201 });
+  // moved: true when this replaced your vote for another restaurant
+  return Response.json({ vote, moved: (moved?.length ?? 0) > 0 }, { status: 201 });
 }

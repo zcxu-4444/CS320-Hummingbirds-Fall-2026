@@ -5,7 +5,7 @@ export type PollOptionVotes = { restaurant_id: string; voters: string[] };
 export type ResolvedBy = "vote" | "tie_roulette" | "fail_roulette" | "host_override";
 export type Resolution = { restaurant_id: string; resolved_by: ResolvedBy };
 
-// Approval voting:
+// One vote per person per poll:
 // - fewer than half the members voted (or nobody voted) -> roulette among ALL options
 // - one option has the most votes                       -> it wins
 // - tie for the most votes                              -> roulette among the tied options
