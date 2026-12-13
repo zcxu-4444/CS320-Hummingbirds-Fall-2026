@@ -95,7 +95,7 @@ export default function FoodPoll({
     try {
       const [poll, restaurants] = await Promise.all([
         loadPoll(activityId),
-        isHost ? searchRestaurants("") : Promise.resolve([]),
+        searchRestaurants(""),
       ]);
       setPoll(poll);
       setRestaurants(restaurants);
@@ -250,7 +250,6 @@ export default function FoodPoll({
             options={poll.options}
             catalogRestaurants={restaurants}
             isClosed={poll.is_resolved}
-            canEdit={isHost}
             onVote={toggleVote}
             onAddOption={addOption}
           />
