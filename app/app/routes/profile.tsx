@@ -146,7 +146,7 @@ export default function ProfilePage() {
             {isEditing ? (
               <Box component="form" onSubmit={saveProfile}>
                 <Stack spacing={3}>
-                  <Typography variant="h5" component="h2">
+                  <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
                     Edit profile
                   </Typography>
                   {saveError && <Alert severity="error">{saveError}</Alert>}
@@ -224,7 +224,7 @@ export default function ProfilePage() {
                     slotProps={{ img: { referrerPolicy: "no-referrer" } }}
                   />
                   <Box sx={{ flex: 1 }}>
-                    <Typography variant="h5" component="h2">
+                    <Typography variant="h5" component="h2" sx={{ fontWeight: 700 }}>
                       {profile.full_name || "Your name"}
                     </Typography>
                     <Typography color="text.secondary">

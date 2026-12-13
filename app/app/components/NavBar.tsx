@@ -22,19 +22,19 @@ export function NavBar({ isMobile }: { isMobile: boolean }) {
   return user && isMobile ? (
     <>
       <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        pt: 2,
-        pb: 2,
-        borderBottom: "1px solid",
-        borderColor: "divider",
-      }}
-    >
-      <span style={{ flex: 1 }}></span>
-      <LogoLink />
-      <span style={{ flex: 1 }}></span>
-    </Box>
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          pt: 2,
+          pb: 2,
+          borderBottom: "1px solid",
+          borderColor: "divider",
+        }}
+      >
+        <span style={{ flex: 1 }}></span>
+        <LogoLink />
+        <span style={{ flex: 1 }}></span>
+      </Box>
       <Paper
         sx={{
           position: "fixed",
