@@ -11,10 +11,7 @@ import {
 } from "@mui/material";
 import Close from "@mui/icons-material/Close";
 
-import type {
-  PollOption,
-  Restaurant,
-} from "../services/food";
+import type { PollOption, Restaurant } from "../services/food";
 
 type Props = {
   open: boolean;
@@ -71,18 +68,12 @@ export default function FoodPollDialog({
     const names = new Map<string, string>();
 
     for (const restaurant of catalogRestaurants) {
-      names.set(
-        restaurant.name.toLowerCase(),
-        restaurant.name
-      );
+      names.set(restaurant.name.toLowerCase(), restaurant.name);
     }
 
     for (const option of options) {
       if (option.restaurant?.name) {
-        names.set(
-          option.restaurant.name.toLowerCase(),
-          option.restaurant.name
-        );
+        names.set(option.restaurant.name.toLowerCase(), option.restaurant.name);
       }
     }
 
@@ -93,21 +84,14 @@ export default function FoodPollDialog({
     return [...names.values()].filter(
       (name) =>
         !hiddenNames.some(
-          (hidden) =>
-            hidden.toLowerCase() === name.toLowerCase()
-        )
+          (hidden) => hidden.toLowerCase() === name.toLowerCase(),
+        ),
     );
-  }, [
-    catalogRestaurants,
-    options,
-    customNames,
-    hiddenNames,
-  ]);
+  }, [catalogRestaurants, options, customNames, hiddenNames]);
 
   function findCatalogRestaurant(name: string) {
     return catalogRestaurants.find(
-      (restaurant) =>
-        restaurant.name.toLowerCase() === name.toLowerCase()
+      (restaurant) => restaurant.name.toLowerCase() === name.toLowerCase(),
     );
   }
 
@@ -115,14 +99,14 @@ export default function FoodPollDialog({
   function canPick(name: string) {
     const option = findOption(name);
     if (option) return !option.voted_by_me;
-    return canEdit && Boolean(onAddOption) && Boolean(findCatalogRestaurant(name));
+    return (
+      canEdit && Boolean(onAddOption) && Boolean(findCatalogRestaurant(name))
+    );
   }
 
   function findOption(name: string) {
     return options.find(
-      (option) =>
-        option.restaurant?.name.toLowerCase() ===
-        name.toLowerCase()
+      (option) => option.restaurant?.name.toLowerCase() === name.toLowerCase(),
     );
   }
 
@@ -137,16 +121,13 @@ export default function FoodPollDialog({
 
     if (!option && !(canEdit && onAddOption && catalogRestaurant)) {
       setError(
-        "This restaurant has not been added " +
-        "to the activity's poll yet."
+        "This restaurant has not been added " + "to the activity's poll yet.",
       );
       return;
     }
 
     if (option?.voted_by_me) {
-      setError(
-        "You have already voted for this restaurant."
-      );
+      setError("You have already voted for this restaurant.");
       return;
     }
 
@@ -168,11 +149,7 @@ export default function FoodPollDialog({
       await onVote(optionId);
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to submit vote."
-      );
+      setError(err instanceof Error ? err.message : "Unable to submit vote.");
     } finally {
       setBusy(false);
     }
@@ -320,8 +297,7 @@ export default function FoodPollDialog({
                     width: 9,
                     height: 9,
                     borderRadius: "50%",
-                    bgcolor:
-                      COLORS[index % COLORS.length],
+                    bgcolor: COLORS[index % COLORS.length],
                     flexShrink: 0,
                   }}
                 />
@@ -340,7 +316,7 @@ export default function FoodPollDialog({
                   {name}
                 </Typography>
 
-                {option && (
+                {option && option.vote_count > 0 && (
                   <Typography
                     sx={{
                       fontSize: 10,
@@ -417,12 +393,7 @@ export default function FoodPollDialog({
           <Button
             fullWidth
             variant="contained"
-            disabled={
-              busy ||
-              isClosed ||
-              !selected ||
-              !canPick(selected)
-            }
+            disabled={busy || isClosed || !selected || !canPick(selected)}
             onClick={() => void submitVote()}
             sx={{
               bgcolor: "#7136D9",

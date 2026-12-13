@@ -163,7 +163,9 @@ export default function FoodPoll({
   const wheelRestaurants = poll
     ? getTiedRestaurants(poll).length > 0
       ? getTiedRestaurants(poll)
-      : poll.options.map((option) => option.restaurant.name)
+      : poll.options
+          .filter((option) => option.vote_count > 0)
+          .map((option) => option.restaurant.name)
     : [];
 
   // Past activities: nothing to vote on anymore. Show the picked restaurant
