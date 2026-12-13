@@ -12,11 +12,13 @@ const first = () => 0;
 const last = () => 0.99;
 
 // Small helper so each test reads like "restaurant X got votes from these people".
-const option = (restaurant_id: string, voters: string[] = []): PollOptionVotes => ({
+const option = (
+  restaurant_id: string,
+  voters: string[] = [],
+): PollOptionVotes => ({
   restaurant_id,
   voters,
 });
-
 
 describe("pickWinner", () => {
   describe("clear winner", () => {
@@ -34,20 +36,17 @@ describe("pickWinner", () => {
       });
     });
 
-
-
     // 2
     it("ignores the random number when there is a clear winner", () => {
-      const options = [option("pizza", ["amy"]), option("sushi", ["ben", "cal"])];
+      const options = [
+        option("pizza", ["amy"]),
+        option("sushi", ["ben", "cal"]),
+      ];
 
       expect(pickWinner(options, 3, first).restaurant_id).toBe("sushi");
       expect(pickWinner(options, 3, last).restaurant_id).toBe("sushi");
     });
   });
-
-
-
-
 
   describe("tie", () => {
     const options = [
@@ -77,9 +76,6 @@ describe("pickWinner", () => {
     });
   });
 
-
-
-  
   describe("not enough votes", () => {
     // 5
     it("spins the roulette among all restaurants when nobody voted", () => {
@@ -95,8 +91,6 @@ describe("pickWinner", () => {
       });
     });
 
-
-
     // 6
     it("spins the roulette when fewer than half the members voted", () => {
       // only 1 of 4 members voted, so pizza being ahead doesn't count
@@ -107,10 +101,6 @@ describe("pickWinner", () => {
         resolved_by: "fail_roulette",
       });
     });
-
-
-
-
 
     // 7
     it("treats exactly half the members voting as enough", () => {
@@ -123,7 +113,6 @@ describe("pickWinner", () => {
       });
     });
   });
-
 
   describe("edge cases", () => {
     // 8

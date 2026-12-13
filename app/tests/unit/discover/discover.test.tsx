@@ -15,7 +15,6 @@ vi.mock("~/components/ActivityCard", () => ({
 
 afterEach(cleanup);
 
-
 let nextId = 0;
 function activity(
   title: string,
@@ -41,7 +40,6 @@ function activity(
   };
 }
 
-
 const ACTIVITIES = [
   activity("Pickup basketball", "sports"),
   activity("Morning run", "fitness"),
@@ -50,23 +48,20 @@ const ACTIVITIES = [
   activity("Friday hangout", "other", "Movie night"),
 ];
 
-
-
 // The titles of the cards currently on screen, in order.
 function shownTitles() {
   return screen.queryAllByTestId("card").map((card) => card.textContent);
 }
 
-
 // Opens the dropdown, ticks the named category, then closes it again.
-async function pickCategory(user: ReturnType<typeof userEvent.setup>, name: string) {
+async function pickCategory(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
   await user.click(screen.getByRole("combobox"));
   await user.click(screen.getByRole("option", { name }));
   await user.keyboard("{Escape}");
 }
-
-
-
 
 describe("Discover filters", () => {
   // 1
@@ -76,9 +71,6 @@ describe("Discover filters", () => {
     expect(shownTitles()).toEqual(ACTIVITIES.map((a) => a.title));
     expect(screen.getByRole("combobox")).toHaveTextContent("All categories");
   });
-
-
-
 
   // 2
   it("shows only the picked category", async () => {
@@ -90,23 +82,20 @@ describe("Discover filters", () => {
     expect(shownTitles()).toEqual(["Pickup basketball"]);
   });
 
-
-
-
   // 3
   it("only shows activities that match both the category and the search", async () => {
     const user = userEvent.setup();
     render(<Discover activities={ACTIVITIES} />);
 
     await pickCategory(user, "Sports");
-    await user.type(screen.getByRole("textbox", { name: "Search activities" }), "basketball");
+    await user.type(
+      screen.getByRole("textbox", { name: "Search activities" }),
+      "basketball",
+    );
 
     // "Basketball watch party" matches the search but is Social, not Sports
     expect(shownTitles()).toEqual(["Pickup basketball"]);
   });
-
-
-
 
   // 4
   it("shows Other activities, whatever type the host typed", async () => {
@@ -118,20 +107,21 @@ describe("Discover filters", () => {
     expect(shownTitles()).toEqual(["Friday hangout"]);
   });
 
-
-
-
   // 5
   it("shows a message and a Clear filters button when nothing matches", async () => {
     const user = userEvent.setup();
     render(<Discover activities={ACTIVITIES} />);
-    const searchBox = screen.getByRole("textbox", { name: "Search activities" });
+    const searchBox = screen.getByRole("textbox", {
+      name: "Search activities",
+    });
 
     await pickCategory(user, "Sports");
     await user.type(searchBox, "tennis");
 
     expect(shownTitles()).toEqual([]);
-    expect(screen.getByText('No Sports activities match "tennis"')).toBeInTheDocument();
+    expect(
+      screen.getByText('No Sports activities match "tennis"'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
 
