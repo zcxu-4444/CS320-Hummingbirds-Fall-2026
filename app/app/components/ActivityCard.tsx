@@ -25,13 +25,24 @@ import ReportButton from "./ReportButton";
 
 // Short form for the card, e.g. "Sat, Dec 13, 6:00 PM".
 function shortDate(date: Date) {
-  return date.toLocaleString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (date.getFullYear() === new Date().getFullYear()) {
+    return date.toLocaleString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } else {
+    return date.toLocaleString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
 }
 
 // Long form for the popup, e.g. "Saturday, December 13, 2026 at 6:00 PM".
