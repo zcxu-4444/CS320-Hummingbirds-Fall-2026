@@ -293,7 +293,7 @@ export default function ActivityCard({
                     {members.map((member) => (
                       <li key={member.user_id}>
                         <Typography component="span">
-                          {member.profiles?.full_name.trim() || "Unnamed"}
+                          {member.profile.full_name}
                         </Typography>
                         {member.user_id === activity.host_id && (
                           <Typography component="span" color="text.secondary">
