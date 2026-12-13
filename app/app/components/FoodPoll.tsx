@@ -147,7 +147,7 @@ export default function FoodPoll({
   // With only one restaurant there's nothing to spin, so just close the poll.
   async function pickWinner() {
     if (!poll) return;
-    if (poll.options.length >= 2) {
+    if (poll.options.filter((o) => o.vote_count > 0).length >= 2) {
       setRouletteOpen(true);
       return;
     }
