@@ -503,8 +503,8 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                   onChange={(event) => {
                     const file = event.currentTarget.files?.[0] ?? null;
 
-                    if (file && file.size > 5 * 1024 * 1024) {
-                      setSaveError("Image must be smaller than 5 MB");
+                    if (file && file.size > 4 * 1024 * 1024) {
+                      setSaveError("Image must be smaller than 4 MB");
                       setImageFile(null);
                       return;
                     }
@@ -515,7 +515,7 @@ export default function CreateActivity({ loaderData }: Route.ComponentProps) {
                 />
               </Button>
               <Typography variant="caption" color="text.secondary">
-                JPEG, PNG, or WebP; maximum 5 MB.
+                JPEG, PNG, or WebP; maximum 4 MB.
               </Typography>
               {editingActivity?.image_url && !imageFile && (
                 <Stack spacing={1}>
