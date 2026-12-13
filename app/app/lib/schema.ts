@@ -1,4 +1,3 @@
-
 import * as z from "zod";
 
 export const Uuid = z.uuid();
@@ -64,7 +63,7 @@ export function interestLabel(interest: string) {
 // The categories offered as interests. "Other" is left out since users can
 // type their own interest instead.
 export const INTEREST_OPTIONS: string[] = Category.options.filter(
-  (category) => category !== "other"
+  (category) => category !== "other",
 );
 
 // Works out what to save for an activity's "Other" type. Hosts must type one
@@ -91,9 +90,13 @@ export const Profile = z.object({
   bio: z.string().trim(),
   // Stored as an array in Postgres; duplicates are removed. Each one is a
   // category (like "food") or something the user typed (like "Chess").
-  interests: z.string().trim().min(1).max(30).array().transform(
-    (interests) => [...new Set(interests)]
-  ),
+  interests: z
+    .string()
+    .trim()
+    .min(1)
+    .max(30)
+    .array()
+    .transform((interests) => [...new Set(interests)]),
   created_at: z.coerce.date(),
 });
 export type Profile = z.infer<typeof Profile>;
@@ -109,10 +112,7 @@ export type NewProfile = z.infer<typeof NewProfile>;
 // ACTIVITY SCHEMAS
 // =====================================
 
-export const ActivityStatus = z.enum([
-  "open",
-  "cancelled",
-]);
+export const ActivityStatus = z.enum(["open", "cancelled"]);
 export type ActivityStatus = z.infer<typeof ActivityStatus>;
 
 export const Activity = z.object({
@@ -130,13 +130,9 @@ export const Activity = z.object({
       `Activity type must be ${CUSTOM_CATEGORY_MAX} characters or less`,
     )
     .nullish(),
-  location_name: z.string().nonempty(
-    "Location must be specified"
-  ),
+  location_name: z.string().nonempty("Location must be specified"),
   start_time: z.coerce.date(),
-  capacity: z.number().int().positive(
-    "Capacity must be a positive integer"
-  ),
+  capacity: z.number().int().min(2, "Capacity must be at least 2"),
   is_private: z.boolean(),
   join_code: z.string().nullish(),
   image_url: z.url().nullable().default(null),
@@ -157,14 +153,11 @@ export const NewActivity = Activity.pick({
 });
 export type NewActivity = z.infer<typeof NewActivity>;
 
-export const UpdateActivity = NewActivity
-  .omit({ is_private: true })
+export const UpdateActivity = NewActivity.omit({ is_private: true })
   .partial()
   .strict();
 
-export type UpdateActivity = z.infer<
-  typeof UpdateActivity
->;
+export type UpdateActivity = z.infer<typeof UpdateActivity>;
 
 // =====================================
 // FOOD RESTAURANT SCHEMA
@@ -172,23 +165,15 @@ export type UpdateActivity = z.infer<
 
 export const Restaurant = z.object({
   id: z.uuid(),
-  name: z.string().trim().nonempty(
-    "Restaurant name is required"
-  ),
+  name: z.string().trim().nonempty("Restaurant name is required"),
   cuisine: z.string().nullable(),
 
   // Only 1, 2, or 3 are valid price tiers.
-  price_tier: z.union([
-    z.literal(1),
-    z.literal(2),
-    z.literal(3),
-  ]).nullable(),
+  price_tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable(),
 
   address: z.string().nullable(),
 });
-export type Restaurant = z.infer<
-  typeof Restaurant
->;
+export type Restaurant = z.infer<typeof Restaurant>;
 
 // =====================================
 // FOOD POLL OPTION SCHEMA
@@ -200,9 +185,7 @@ export const PollOption = z.object({
   vote_count: z.number().int().nonnegative(),
   voted_by_me: z.boolean(),
 });
-export type PollOption = z.infer<
-  typeof PollOption
->;
+export type PollOption = z.infer<typeof PollOption>;
 
 export const FoodPoll = z.object({
   id: z.uuid(),
@@ -210,18 +193,13 @@ export const FoodPoll = z.object({
   deadline: z.string().nullable(),
   is_resolved: z.boolean(),
   winner: Restaurant.nullable(),
-  resolved_by: z.enum([
-  "vote",
-  "tie_roulette",
-  "fail_roulette",
-  "host_override",
-]).nullable(),
+  resolved_by: z
+    .enum(["vote", "tie_roulette", "fail_roulette", "host_override"])
+    .nullable(),
   options: z.array(PollOption),
   my_votes: z.array(z.uuid()),
 });
-export type FoodPoll = z.infer<
-  typeof FoodPoll
->;
+export type FoodPoll = z.infer<typeof FoodPoll>;
 
 export const ActivityMember = z.object({
   activity_id: z.uuid(),
