@@ -17,11 +17,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   options: PollOption[];
-  catalogRestaurants?: Restaurant[];
-  isClosed?: boolean;
-  canEdit?: boolean;
+  catalogRestaurants: Restaurant[];
+  isClosed: boolean;
   onVote: (optionId: string) => Promise<void>;
-  onAddOption?: (restaurantId: string) => Promise<string | void>;
+  onAddOption: (restaurantId: string) => Promise<string | void>;
 };
 
 const COLORS = [
@@ -37,15 +36,11 @@ export default function FoodPollDialog({
   open,
   onClose,
   options,
-  catalogRestaurants = [],
-  isClosed = false,
-  canEdit = false,
+  catalogRestaurants,
+  isClosed,
   onVote,
   onAddOption,
 }: Props) {
-  const [input, setInput] = useState("");
-  const [customNames, setCustomNames] = useState<string[]>([]);
-  const [hiddenNames, setHiddenNames] = useState<string[]>([]);
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,9 +48,6 @@ export default function FoodPollDialog({
 
   useEffect(() => {
     if (open) {
-      setInput("");
-      setCustomNames([]);
-      setHiddenNames([]);
       setSelected("");
       setError("");
       setSuccess("");
@@ -71,36 +63,12 @@ export default function FoodPollDialog({
       names.set(restaurant.name.toLowerCase(), restaurant.name);
     }
 
-    for (const option of options) {
-      if (option.restaurant?.name) {
-        names.set(option.restaurant.name.toLowerCase(), option.restaurant.name);
-      }
-    }
-
-    for (const name of customNames) {
-      names.set(name.toLowerCase(), name);
-    }
-
-    return [...names.values()].filter(
-      (name) =>
-        !hiddenNames.some(
-          (hidden) => hidden.toLowerCase() === name.toLowerCase(),
-        ),
-    );
-  }, [catalogRestaurants, options, customNames, hiddenNames]);
+    return [...names.values()];
+  }, [catalogRestaurants, options]);
 
   function findCatalogRestaurant(name: string) {
     return catalogRestaurants.find(
       (restaurant) => restaurant.name.toLowerCase() === name.toLowerCase(),
-    );
-  }
-
-  // The host can pick any catalog restaurant: it gets added to the poll when they vote.
-  function canPick(name: string) {
-    const option = findOption(name);
-    if (option) return !option.voted_by_me;
-    return (
-      canEdit && Boolean(onAddOption) && Boolean(findCatalogRestaurant(name))
     );
   }
 
@@ -119,7 +87,7 @@ export default function FoodPollDialog({
     const option = findOption(selected);
     const catalogRestaurant = findCatalogRestaurant(selected);
 
-    if (!option && !(canEdit && onAddOption && catalogRestaurant)) {
+    if (!option && !catalogRestaurant) {
       setError(
         "This restaurant has not been added " + "to the activity's poll yet.",
       );
@@ -272,7 +240,7 @@ export default function FoodPollDialog({
           {restaurants.map((name, index) => {
             const option = findOption(name);
 
-            const canVote = canPick(name) && !isClosed && !busy;
+            const canVote = !isClosed && !busy;
 
             return (
               <Box
@@ -373,9 +341,7 @@ export default function FoodPollDialog({
               ? "This poll is closed. Voting is unavailable."
               : hasVoted
                 ? "You get one vote. Picking another restaurant moves your vote there."
-                : canEdit
-                  ? "Pick a restaurant to add it to the poll and vote for it."
-                  : "Select a poll option to vote. You get one vote."}
+                : "Select a poll option to vote. You get one vote."}
           </Typography>
 
           {error && (
@@ -393,7 +359,7 @@ export default function FoodPollDialog({
           <Button
             fullWidth
             variant="contained"
-            disabled={busy || isClosed || !selected || !canPick(selected)}
+            disabled={busy || isClosed || !selected}
             onClick={() => void submitVote()}
             sx={{
               bgcolor: "#7136D9",
