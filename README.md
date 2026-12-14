@@ -2,14 +2,18 @@
 
 **A web app that helps UMass Amherst students find activities on campus, join them, and meet new people.**
 
+**Live site:** [cs-320-hummingbirds-fall-2026.vercel.app](https://cs-320-hummingbirds-fall-2026.vercel.app)
+
 ## Table of Contents
 
 1. [Project Description](#project-description)
 2. [Tech Stack](#tech-stack)
 3. [How to Use the Project](#how-to-use-the-project)
-4. [Challenges](#challenges)
-5. [Future Features](#future-features)
-6. [Credits](#credits)
+4. [How to Set Up](#how-to-set-up)
+5. [Deployment](#deployment)
+6. [Challenges](#challenges)
+7. [Future Features](#future-features)
+8. [Credits](#credits)
 
 ## Project Description
 
@@ -45,7 +49,7 @@ We built Activifind as Team Hummingbirds for CS 320 at UMass Amherst (Fall 2026)
 
 **Signing in:** there are no shared usernames or passwords. You sign in with your own UMass Google account, and only `@umass.edu` accounts are allowed.
 
-1. Open Activifind in your browser and sign in with your UMass Google account.
+1. Open the [live site](https://cs-320-hummingbirds-fall-2026.vercel.app) and sign in with your UMass Google account.
 2. The first time you sign in, fill out the sign up page with your name, a short bio, and your interests.
 3. Click **Discover** in the navbar to see upcoming activities other students are hosting. Search them by title, and click **Join** on any activity that isn't full.
 4. Click **My Activities** to see everything you've joined or are hosting. Click **Leave** to leave an activity.
@@ -67,6 +71,78 @@ app/
     routes.ts      List of every page and API route
   public/          Images and static files
 ```
+
+## How to Set Up
+
+**Setup:**
+
+Install Node.js (version 22 or newer) and npm by following the instructions [here](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm). You also need Git, which you can get [here](https://git-scm.com/install/).
+
+Then run:
+
+```bash
+git clone https://github.com/zcxu-4444/CS320-Hummingbirds-Fall-2026.git activifind
+cd activifind/app
+npm install
+```
+
+This clones our project into a folder called `activifind`, goes into the `app` folder, and installs everything we use.
+
+Next, make a file called `.env` in the `app` folder and put our Supabase info in it (ask the team for these):
+
+```
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Don't commit this file.
+
+**Running it:**
+
+```bash
+npm run dev
+```
+
+Go to `localhost:5173` in your browser and sign in with your UMass Google account.
+
+**Building:**
+
+```bash
+npm run build
+npm run start
+```
+
+Go to `localhost:3000` to see the production build.
+
+**Testing:**
+
+Unit tests:
+
+```bash
+npm run test:unit
+```
+
+Integration tests use a local copy of Supabase, so open [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. Then from the `activifind` folder run:
+
+```bash
+npx supabase start
+```
+
+Copy `app/.env.test.example` to `app/.env.test.local` and paste in the two keys it prints. Then from the `app` folder run:
+
+```bash
+npm run test:integration
+```
+
+If you pulled new database changes, run `npx supabase db reset` first.
+
+## Deployment
+
+The app is live at **[cs-320-hummingbirds-fall-2026.vercel.app](https://cs-320-hummingbirds-fall-2026.vercel.app)**.
+
+It's hosted on [Vercel](https://vercel.com/), which builds the `app` folder and runs our React Router server. Every push to `main` deploys again on its own, and every pull request gets its own preview link. Supabase is still the database and sign-in.
+
+Database changes don't deploy with Vercel. When a pull request adds a file to `supabase/migrations`, run it on our Supabase in the SQL Editor too.
 
 ## Challenges
 
